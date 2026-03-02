@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+
+data/raw_videos/
+
+*.mp4
+*.avi
+*.mov
+
+.env
