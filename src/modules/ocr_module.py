@@ -1,54 +1,75 @@
 import cv2
-import easyocr
+import os
+import numpy as np
 
 
 class ScoreboardOCR:
 
     def __init__(self):
-        print("Initializing EasyOCR...")
-        self.reader = easyocr.Reader(['en'], gpu=False)
-        print("OCR ready.")
+        print("Initializing Template OCR...")
+
+        self.template_path = "src/templates"
+        self.templates = {}
+
+        for filename in os.listdir(self.template_path):
+            if filename.endswith(".png"):
+                digit = filename.replace(".png", "")
+                path = os.path.join(self.template_path, filename)
+
+                img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+
+                if img is not None:
+                    self.templates[digit] = img
+
+        print(f"Loaded {len(self.templates)} digit templates.")
 
     def extract_score(self, frame):
-        """
-        Extract score from top-left scoreboard.
-        Broadcast format example:
-        POR  1   1  ESP  25:17
-        (Score digits appear as two separate single digits)
-        """
 
-        # ---- 1. Tight ROI around blue score box only ----
-        # Adjusted based on your 1280x720 frame
-        roi = frame[20:100, 200:400]
-
-        # ---- 2. Convert to grayscale ----
+        # ---- 1. Locked ROI ----
+        roi = frame[40:65, 180:250]
         gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
 
-        # ---- 3. Slight upscale to improve digit clarity ----
-        gray = cv2.resize(
-            gray,
-            None,
-            fx=1.5,
-            fy=1.5,
-            interpolation=cv2.INTER_LINEAR
-        )
+        # ---- 2. Manual split (calibrated) ----
+        left_digit  = gray[:, 0:32]
+        right_digit = gray[:, 38:70]
 
-        # ---- 4. Run OCR ----
-        results = self.reader.readtext(gray)
+        # ---- 3. Resize to template size (40x70) ----
+        left_digit  = cv2.resize(left_digit,  (40, 70), interpolation=cv2.INTER_AREA)
+        right_digit = cv2.resize(right_digit, (40, 70), interpolation=cv2.INTER_AREA)
 
-        print("OCR Raw Results:")
-        for (_, text, _) in results:
-            print("Detected:", text)
+        # ---- 4. Template Matching ----
+        def match_digit(digit_img):
 
-        # ---- 5. Extract only single-digit numbers (ignore clock) ----
-        digits = []
+            best_score = -1
+            best_digit = None
 
-        for (_, text, _) in results:
-            if text.isdigit() and len(text) == 1:
-                digits.append(text)
+            for digit, template in self.templates.items():
 
-        # Expect at least two digits for score
-        if len(digits) >= 2:
-            return f"{digits[0]}-{digits[1]}"
+                result = cv2.matchTemplate(
+                    digit_img,
+                    template,
+                    cv2.TM_CCOEFF_NORMED
+                )
 
-        return None
+                score = result[0][0]
+
+                if score > best_score:
+                    best_score = score
+                    best_digit = digit
+
+            # Reject extremely weak matches
+            if best_score < 0.3:
+                return None, best_score
+
+            return best_digit, best_score
+
+        left_value, left_conf   = match_digit(left_digit)
+        right_value, right_conf = match_digit(right_digit)
+
+        print("Left:", left_value, "Confidence:", round(left_conf, 3))
+        print("Right:", right_value, "Confidence:", round(right_conf, 3))
+
+        if left_value is None or right_value is None:
+            return None
+
+        return f"{left_value}-{right_value}"

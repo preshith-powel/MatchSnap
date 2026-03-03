@@ -5,7 +5,7 @@ VIDEO_PATH = "data/raw_videos/sample1.mp4"
 
 cap = cv2.VideoCapture(VIDEO_PATH)
 
-cap.set(cv2.CAP_PROP_POS_FRAMES, 50000)
+cap.set(cv2.CAP_PROP_POS_FRAMES, 65000)
 
 ret, frame = cap.read()
 
