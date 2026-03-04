@@ -5,8 +5,10 @@ from src.modules.video_loader import VideoLoader
 from src.modules.audio_module import AudioAnalyzer
 from src.modules.ocr_module import ScoreboardOCR
 
+
 VIDEO_PATH = "data/raw_videos/sample1.mp4"
 AUDIO_PATH = "data/raw_videos/audio.wav"
+
 
 loader = VideoLoader(VIDEO_PATH)
 audio = AudioAnalyzer(AUDIO_PATH)
@@ -21,32 +23,89 @@ print("Duration (min):", round(duration / 60, 2))
 
 print("\nScanning video...\n")
 
+
 prev_frame = None
 frames_data = []
 
 goal_events = []
 prev_score = None
 
+last_goal_time = -100
+GOAL_COOLDOWN = 60
 
-# ---------------------------
+MAX_EVENT_DURATION = 25
+
+
+# ---------------------------------
 # Time helper
-# ---------------------------
+# ---------------------------------
 def sec_to_hms(sec):
+
     sec = int(sec)
+
     h = sec // 3600
     m = (sec % 3600) // 60
     s = sec % 60
+
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
-# ---------------------------
+# ---------------------------------
+# Wide Gameplay Detection
+# ---------------------------------
+def is_wide_gameplay_frame(frame):
+
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+
+    lower = np.array([35, 40, 40])
+    upper = np.array([85, 255, 255])
+
+    mask = cv2.inRange(hsv, lower, upper)
+
+    green_ratio = np.sum(mask > 0) / mask.size
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+    edges = cv2.Canny(gray, 50, 150)
+
+    edge_ratio = np.sum(edges > 0) / edges.size
+
+    return green_ratio > 0.30 and edge_ratio > 0.01
+
+
+# ---------------------------------
+# Find gameplay start before goal
+# ---------------------------------
+def find_wide_start(goal_time):
+
+    search_start = max(0, goal_time - 20)
+
+    frame_id = int(search_start * fps)
+
+    loader.cap.set(cv2.CAP_PROP_POS_FRAMES, frame_id)
+
+    for i in range(int(20 * fps)):
+
+        ret, frame = loader.cap.read()
+
+        if not ret:
+            break
+
+        if is_wide_gameplay_frame(frame):
+
+            return search_start + i / fps
+
+    return max(0, goal_time - 10)
+
+
+# ---------------------------------
 # Frame Scan
-# ---------------------------
+# ---------------------------------
 for frame_id, frame in loader.frame_generator(step=10):
 
     time_sec = frame_id / fps
 
-    progress = (frame_id / total_frames) * 100
+    progress = min(100, (frame_id / total_frames) * 100)
 
     print(
         f"\rProgress: {progress:5.1f}% | "
@@ -55,9 +114,9 @@ for frame_id, frame in loader.frame_generator(step=10):
         end=""
     )
 
-    # ---------------------------
+    # ---------------------------------
     # Visual + Audio Signals
-    # ---------------------------
+    # ---------------------------------
     if prev_frame is not None:
 
         visual_score = loader.compute_frame_difference(prev_frame, frame)
@@ -76,9 +135,10 @@ for frame_id, frame in loader.frame_generator(step=10):
 
     prev_frame = frame
 
-    # ---------------------------
+
+    # ---------------------------------
     # OCR Goal Detection
-    # ---------------------------
+    # ---------------------------------
     score, conf = ocr.extract_score(frame)
 
     if score is None or conf < 0.85:
@@ -95,10 +155,17 @@ for frame_id, frame in loader.frame_generator(step=10):
 
         if (curr_a + curr_b) - (prev_a + prev_b) == 1:
 
+            if time_sec - last_goal_time < GOAL_COOLDOWN:
+                continue
+
+            last_goal_time = time_sec
+
+            start_time = find_wide_start(time_sec)
+
             goal_events.append({
                 "center": time_sec,
-                "start": max(0, time_sec - 5),
-                "end": min(duration, time_sec + 5),
+                "start": start_time,
+                "end": min(duration, time_sec + 6),
                 "goal": True,
                 "final_score": 999
             })
@@ -109,9 +176,9 @@ for frame_id, frame in loader.frame_generator(step=10):
 print("\n\nFrame scan completed.")
 
 
-# ---------------------------
+# ---------------------------------
 # Threshold Calculation
-# ---------------------------
+# ---------------------------------
 visual_scores = [f["visual"] for f in frames_data]
 audio_scores = [f["audio"] for f in frames_data]
 
@@ -129,9 +196,9 @@ print("Visual Threshold:", visual_threshold)
 print("Audio Threshold:", audio_threshold)
 
 
-# ---------------------------
+# ---------------------------------
 # Event Detection
-# ---------------------------
+# ---------------------------------
 events = []
 
 min_gap_seconds = 20
@@ -150,6 +217,7 @@ while i < len(frames_data):
     ):
 
         spike_time = current["time"]
+
         start_time = max(0, spike_time - 5)
 
         cut_counter = 0
@@ -173,6 +241,9 @@ while i < len(frames_data):
             end_time = frames_data[j]["time"]
             j += 1
 
+        if end_time - start_time > MAX_EVENT_DURATION:
+            end_time = start_time + MAX_EVENT_DURATION
+
         events.append({
             "center": spike_time,
             "start": start_time,
@@ -184,13 +255,14 @@ while i < len(frames_data):
 
         last_event_time = spike_time
         i = j
+
     else:
         i += 1
 
 
-# ---------------------------
+# ---------------------------------
 # Normalize Scores
-# ---------------------------
+# ---------------------------------
 visual_peaks = [e["visual_peak"] for e in events]
 audio_vals = [e["audio_score"] for e in events]
 
@@ -205,15 +277,15 @@ for e in events:
     e["final_score"] = e["audio_norm"]
 
 
-# ---------------------------
-# Add Goal Events
-# ---------------------------
+# ---------------------------------
+# Merge Goal Events
+# ---------------------------------
 events.extend(goal_events)
 
 
-# ---------------------------
+# ---------------------------------
 # Remove Events Overlapping Goals
-# ---------------------------
+# ---------------------------------
 filtered = []
 
 for e in events:
@@ -236,15 +308,15 @@ for e in events:
 events = filtered
 
 
-# ---------------------------
+# ---------------------------------
 # Rank Events
-# ---------------------------
+# ---------------------------------
 events = sorted(events, key=lambda x: x["final_score"], reverse=True)
 
 
-# ---------------------------
+# ---------------------------------
 # Display Results
-# ---------------------------
+# ---------------------------------
 print("\nTop Ranked Events:\n")
 
 for e in events[:10]:
@@ -260,3 +332,7 @@ for e in events[:10]:
         f"{start} → {end} | "
         f"Score: {round(e['final_score'],3)}"
     )
+
+from highlight_exporter import generate_highlights
+
+generate_highlights(VIDEO_PATH, events[:10])
