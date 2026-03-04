@@ -2,15 +2,13 @@ import subprocess
 import os
 
 
-# ------------------------------------------------
-# IMPORTANT: Set your ffmpeg.exe location here
-# ------------------------------------------------
+# change if needed
 FFMPEG_PATH = "C:/ffmpeg/bin/ffmpeg.exe"
 
+# highlights will be saved here
+BASE_OUTPUT_DIR = "data/highlights"
 
-# ------------------------------------------------
-# Convert seconds → HH:MM:SS
-# ------------------------------------------------
+
 def sec_to_hms(sec):
 
     sec = int(sec)
@@ -22,19 +20,14 @@ def sec_to_hms(sec):
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
-# ------------------------------------------------
-# Extract a single clip
-# ------------------------------------------------
-def extract_clip(video_path, start, end, index):
-
-    os.makedirs("data/highlights", exist_ok=True)
-
-    video_name = os.path.splitext(os.path.basename(video_path))[0]
+def extract_clip(video_path, start, end, index, folder):
 
     start_hms = sec_to_hms(start)
     end_hms = sec_to_hms(end)
 
-    output_file = f"data/highlights/{video_name}_highlight_{index}.mp4"
+    video_name = os.path.splitext(os.path.basename(video_path))[0]
+
+    output_file = f"{folder}/{video_name}_highlight_{index}.mp4"
 
     command = [
         FFMPEG_PATH,
@@ -48,24 +41,31 @@ def extract_clip(video_path, start, end, index):
 
     subprocess.run(command)
 
-    print(f"Saved: {output_file}")
+    print("Saved:", output_file)
 
 
-# ------------------------------------------------
-# Generate all highlights
-# ------------------------------------------------
 def generate_highlights(video_path, events):
 
     print("\nGenerating highlight clips (timeline order)...\n")
 
-    # Sort highlights by actual match time
+    video_name = os.path.splitext(os.path.basename(video_path))[0]
+
+    # create folder like data/highlights/sample1_highlights
+    highlight_folder = f"{BASE_OUTPUT_DIR}/{video_name}_highlights"
+
+    os.makedirs(highlight_folder, exist_ok=True)
+
+    # chronological order
     events = sorted(events, key=lambda x: x["center"])
 
     for i, e in enumerate(events):
 
-        start = e["start"]
-        end = e["end"]
+        extract_clip(
+            video_path,
+            e["start"],
+            e["end"],
+            i,
+            highlight_folder
+        )
 
-        extract_clip(video_path, start, end, i)
-
-    print("\nAll highlights generated successfully.")
+    print("\nAll highlights generated.")
