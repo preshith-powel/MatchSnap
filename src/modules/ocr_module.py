@@ -6,8 +6,6 @@ import numpy as np
 class ScoreboardOCR:
 
     def __init__(self):
-        print("Initializing Template OCR...")
-
         self.template_path = "src/templates"
         self.templates = {}
 
@@ -17,59 +15,83 @@ class ScoreboardOCR:
                 path = os.path.join(self.template_path, filename)
 
                 img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+                if img is None:
+                    continue
 
-                if img is not None:
-                    self.templates[digit] = img
+                img = self._prep(img)
+                self.templates[digit] = img
 
-        print(f"Loaded {len(self.templates)} digit templates.")
+        if not self.templates:
+            raise ValueError("No templates loaded from src/templates")
 
+    # -----------------------------
+    # Standard preprocessing
+    # -----------------------------
+    def _prep(self, img):
+
+        img = cv2.resize(img, (40, 70), interpolation=cv2.INTER_AREA)
+
+        # binarize
+        _, img = cv2.threshold(img, 140, 255, cv2.THRESH_BINARY)
+
+        # ensure digits are white, background black
+        white_ratio = np.mean(img) / 255
+        if white_ratio > 0.5:
+            img = cv2.bitwise_not(img)
+
+        return img
+
+    # -----------------------------
+    # Template matching
+    # -----------------------------
+    def match_digit(self, digit_img):
+
+        best_score = -1
+        best_digit = None
+
+        for digit, template in self.templates.items():
+
+            res = cv2.matchTemplate(
+                digit_img,
+                template,
+                cv2.TM_CCOEFF_NORMED
+            )
+
+            score = res[0][0]
+
+            if score > best_score:
+                best_score = score
+                best_digit = digit
+
+        if best_score < 0.45:
+            return None, best_score
+
+        return best_digit, best_score
+
+    # -----------------------------
+    # Score extraction
+    # -----------------------------
     def extract_score(self, frame):
 
-        # ---- 1. Locked ROI ----
-        roi = frame[40:65, 180:250]
-        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        # calibrated ROI from your grid
+        score_roi = frame[38:112, 165:203]
 
-        # ---- 2. Manual split (calibrated) ----
-        left_digit  = gray[:, 0:32]
-        right_digit = gray[:, 38:70]
+        gray = cv2.cvtColor(score_roi, cv2.COLOR_BGR2GRAY)
 
-        # ---- 3. Resize to template size (40x70) ----
-        left_digit  = cv2.resize(left_digit,  (40, 70), interpolation=cv2.INTER_AREA)
-        right_digit = cv2.resize(right_digit, (40, 70), interpolation=cv2.INTER_AREA)
+        # split vertically
+        top_raw = gray[0:36, :]
+        bottom_raw = gray[36:74, :]
 
-        # ---- 4. Template Matching ----
-        def match_digit(digit_img):
+        top_digit = self._prep(top_raw)
+        bottom_digit = self._prep(bottom_raw)
 
-            best_score = -1
-            best_digit = None
+        top_value, top_conf = self.match_digit(top_digit)
+        bottom_value, bottom_conf = self.match_digit(bottom_digit)
 
-            for digit, template in self.templates.items():
+        if top_value is None or bottom_value is None:
+            return None, 0.0
 
-                result = cv2.matchTemplate(
-                    digit_img,
-                    template,
-                    cv2.TM_CCOEFF_NORMED
-                )
+        score = f"{top_value}-{bottom_value}"
+        confidence = (top_conf + bottom_conf) / 2
 
-                score = result[0][0]
-
-                if score > best_score:
-                    best_score = score
-                    best_digit = digit
-
-            # Reject extremely weak matches
-            if best_score < 0.3:
-                return None, best_score
-
-            return best_digit, best_score
-
-        left_value, left_conf   = match_digit(left_digit)
-        right_value, right_conf = match_digit(right_digit)
-
-        print("Left:", left_value, "Confidence:", round(left_conf, 3))
-        print("Right:", right_value, "Confidence:", round(right_conf, 3))
-
-        if left_value is None or right_value is None:
-            return None
-
-        return f"{left_value}-{right_value}"
+        return score, confidence

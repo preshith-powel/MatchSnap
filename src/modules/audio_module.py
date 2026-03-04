@@ -21,7 +21,8 @@ class AudioAnalyzer:
 
     def get_audio_score(self, start_time, end_time):
         """
-        Returns mean RMS energy between start_time and end_time.
+        Returns peak RMS energy between start_time and end_time.
+        Pure peak-based scoring for dramatic prioritization.
         """
 
         indices = np.where(
@@ -32,5 +33,4 @@ class AudioAnalyzer:
         if len(indices) == 0:
             return 0.0
 
-        return float(np.mean(self.rms[indices]))
-    
+        return float(np.max(self.rms[indices]))
