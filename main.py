@@ -1,15 +1,24 @@
 import cv2
 import numpy as np
+import time
+import sys
+import os
 
 from src.modules.video_loader import VideoLoader
 from src.modules.audio_module import AudioAnalyzer
 from src.modules.ocr_module import ScoreboardOCR
 from highlight_exporter import generate_highlights
 
-
-VIDEO_PATH = "data/raw_videos/sample1.mp4"
-AUDIO_PATH = "data/raw_videos/audio.wav"
-
+# Accept video and audio file paths as command-line arguments
+if len(sys.argv) > 2:
+    VIDEO_PATH = sys.argv[1]
+    AUDIO_PATH = sys.argv[2]
+elif len(sys.argv) > 1:
+    VIDEO_PATH = sys.argv[1]
+    AUDIO_PATH = os.path.splitext(VIDEO_PATH)[0] + ".wav"
+else:
+    VIDEO_PATH = "data/raw_videos/sample1.mp4"
+    AUDIO_PATH = "data/raw_videos/audio.wav"
 
 loader = VideoLoader(VIDEO_PATH)
 audio = AudioAnalyzer(AUDIO_PATH)
@@ -17,9 +26,10 @@ ocr = ScoreboardOCR()
 
 fps, total_frames, duration = loader.info()
 
+print(f"Scanning video: {VIDEO_PATH}\n")
 
-print("Scanning video...\n")
-
+# Start timing
+scan_start_time = time.time()
 
 prev_frame = None
 frames_data = []
@@ -30,15 +40,12 @@ last_goal_time = -100
 
 GOAL_COOLDOWN = 60
 
-
 def sec_to_hms(sec):
-
     sec = int(sec)
-
     h = sec // 3600
     m = (sec % 3600) // 60
     s = sec % 60
-
+    return f"{h:02d}:{m:02d}:{s:02d}"
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
@@ -159,10 +166,24 @@ for frame_id, frame in loader.frame_generator(step=10):
 
     progress = min(100, (frame_id / total_frames) * 100)
 
+    # Timing calculations
+    elapsed = time.time() - scan_start_time
+    if progress > 0:
+        estimated_total = elapsed / (progress / 100)
+        remaining = estimated_total - elapsed
+    else:
+        estimated_total = 0
+        remaining = 0
+
+    def format_time(t):
+        t = int(t)
+        h = t // 3600
+        m = (t % 3600) // 60
+        s = t % 60
+        return f"{h:02d}:{m:02d}:{s:02d}"
+
     print(
-        f"\rProgress: {progress:5.1f}% | "
-        f"Frame {frame_id}/{total_frames} | "
-        f"Time {sec_to_hms(time_sec)}",
+        f"\rProgress: {progress:.2f}% | Frame: {frame_id}/{total_frames} | Time: {format_time(time_sec)}/{format_time(duration)} | Elapsed: {format_time(elapsed)} | ETA: {format_time(remaining)}",
         end=""
     )
 
