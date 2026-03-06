@@ -16,17 +16,68 @@ def log(msg):
     st.success(msg)
 
 # SECTION 1: VIDEO UPLOAD
-st.header("1. Upload Football Match Video")
-video_file = st.file_uploader("Upload .mp4 video", type=["mp4"])
-video_path = None
-video_name = None
-if video_file:
-    video_name = video_file.name
-    video_path = os.path.join("data", "raw_videos", video_name)
-    with open(video_path, "wb") as f:
-        f.write(video_file.read())
-    st.success(f"Uploaded: {video_name} ({video_file.size // 1024} KB)")
-    log(f"Video uploaded: {video_name}")
+
+st.header("1. Upload or Download Football Match Video")
+
+tab1, tab2 = st.tabs(["Upload Video", "Download via Link"])
+
+# --- Upload Tab ---
+with tab1:
+    video_file = st.file_uploader("Upload .mp4 video", type=["mp4"])
+    video_path = None
+    video_name = None
+    if video_file:
+        video_name = video_file.name
+        video_path = os.path.join("data", "raw_videos", video_name)
+        with open(video_path, "wb") as f:
+            f.write(video_file.read())
+        st.success(f"Uploaded: {video_name} ({video_file.size // 1024} KB)")
+        log(f"Video uploaded: {video_name}")
+
+# --- Download Tab ---
+with tab2:
+    import json
+    video_url = st.text_input("Paste video link (YouTube, etc.)")
+    quality = None
+    video_name_dl = None
+    video_path_dl = None
+    if video_url:
+        # Get available formats using yt-dlp
+        with st.spinner("Fetching available qualities..."):
+            try:
+                cmd = ["yt-dlp", "-F", video_url, "--print-json"]
+                result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+                lines = result.stdout.strip().split('\n')
+                info = json.loads(lines[-1])
+                formats = info.get("formats", [])
+                mp4_formats = [f for f in formats if f.get("ext") == "mp4" and f.get("vcodec") != "none" and f.get("acodec") != "none"]
+                quality_options = [f"{f['format_id']} - {f['format_note'] or f['resolution'] or ''}" for f in mp4_formats]
+                format_id_map = {f"{f['format_id']} - {f['format_note'] or f['resolution'] or ''}": f['format_id'] for f in mp4_formats}
+                if quality_options:
+                    quality = st.selectbox("Select quality", quality_options)
+                else:
+                    st.warning("No suitable mp4 formats found.")
+            except Exception as e:
+                st.warning(f"Could not fetch formats: {e}")
+    if video_url and quality:
+        if st.button("Download Video"):
+            with st.spinner("Downloading video..."):
+                try:
+                    format_id = format_id_map[quality]
+                    outtmpl = os.path.join("data", "raw_videos", "%(title)s.%(ext)s")
+                    cmd = ["yt-dlp", "-f", format_id, "-o", outtmpl, video_url]
+                    subprocess.run(cmd, check=True)
+                    result = subprocess.run(["yt-dlp", "--get-filename", "-f", format_id, "-o", outtmpl, video_url], capture_output=True, text=True, check=True)
+                    video_path_dl = result.stdout.strip()
+                    video_name_dl = os.path.basename(video_path_dl)
+                    st.success(f"Downloaded: {video_name_dl}")
+                    log(f"Video downloaded: {video_name_dl}")
+                except Exception as e:
+                    st.warning(f"Download failed: {e}")
+
+# Use uploaded or downloaded video for next steps
+video_path = video_path if 'video_path' in locals() and video_path else video_path_dl if 'video_path_dl' in locals() and video_path_dl else None
+video_name = video_name if 'video_name' in locals() and video_name else video_name_dl if 'video_name_dl' in locals() and video_name_dl else None
 
 # SECTION 2: AUDIO EXTRACTION
 if video_path:
@@ -80,23 +131,79 @@ st.set_option('server.maxUploadSize', 2000)  # Set upload limit to 2GB
 st.title("MatchSnap – Automated Football Highlight Generator")
 st.write("Upload a full football match video and automatically generate highlight clips.")
 
+
 # Event log
 def log(msg):
     st.session_state.setdefault("event_log", []).append(msg)
     st.success(msg)
 
-# SECTION 1: VIDEO UPLOAD
-st.header("1. Upload Football Match Video")
-video_file = st.file_uploader("Upload .mp4 video", type=["mp4"])
-video_path = None
-video_name = None
-if video_file:
-    video_name = video_file.name
-    video_path = os.path.join("data", "raw_videos", video_name)
-    with open(video_path, "wb") as f:
-        f.write(video_file.read())
-    st.success(f"Uploaded: {video_name} ({video_file.size // 1024} KB)")
-    log(f"Video uploaded: {video_name}")
+# SECTION 1: VIDEO UPLOAD OR DOWNLOAD
+st.header("1. Upload or Download Football Match Video")
+
+tab1, tab2 = st.tabs(["Upload Video", "Download via Link"])
+
+# --- Upload Tab ---
+with tab1:
+    video_file = st.file_uploader("Upload .mp4 video", type=["mp4"])
+    video_path = None
+    video_name = None
+    if video_file:
+        video_name = video_file.name
+        video_path = os.path.join("data", "raw_videos", video_name)
+        with open(video_path, "wb") as f:
+            f.write(video_file.read())
+        st.success(f"Uploaded: {video_name} ({video_file.size // 1024} KB)")
+        log(f"Video uploaded: {video_name}")
+
+# --- Download Tab ---
+with tab2:
+    import subprocess
+    import json
+    video_url = st.text_input("Paste video link (YouTube, etc.)")
+    quality = None
+    video_name_dl = None
+    video_path_dl = None
+    if video_url:
+        # Get available formats using yt-dlp
+        with st.spinner("Fetching available qualities..."):
+            try:
+                cmd = ["yt-dlp", "-F", video_url, "--print-json"]
+                result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+                # Parse the last JSON object (yt-dlp prints one per format, last is video info)
+                lines = result.stdout.strip().split('\n')
+                info = json.loads(lines[-1])
+                formats = info.get("formats", [])
+                # Filter for mp4 video+audio formats
+                mp4_formats = [f for f in formats if f.get("ext") == "mp4" and f.get("vcodec") != "none" and f.get("acodec") != "none"]
+                quality_options = [f"{f['format_id']} - {f['format_note'] or f['resolution'] or ''}" for f in mp4_formats]
+                format_id_map = {f"{f['format_id']} - {f['format_note'] or f['resolution'] or ''}": f['format_id'] for f in mp4_formats}
+                if quality_options:
+                    quality = st.selectbox("Select quality", quality_options)
+                else:
+                    st.warning("No suitable mp4 formats found.")
+            except Exception as e:
+                st.warning(f"Could not fetch formats: {e}")
+    if video_url and quality:
+        if st.button("Download Video"):
+            with st.spinner("Downloading video..."):
+                try:
+                    format_id = format_id_map[quality]
+                    # Download to data/raw_videos/
+                    outtmpl = os.path.join("data", "raw_videos", "%(title)s.%(ext)s")
+                    cmd = ["yt-dlp", "-f", format_id, "-o", outtmpl, video_url]
+                    subprocess.run(cmd, check=True)
+                    # Find the downloaded file (get info again)
+                    result = subprocess.run(["yt-dlp", "--get-filename", "-f", format_id, "-o", outtmpl, video_url], capture_output=True, text=True, check=True)
+                    video_path_dl = result.stdout.strip()
+                    video_name_dl = os.path.basename(video_path_dl)
+                    st.success(f"Downloaded: {video_name_dl}")
+                    log(f"Video downloaded: {video_name_dl}")
+                except Exception as e:
+                    st.warning(f"Download failed: {e}")
+
+# Use uploaded or downloaded video for next steps
+video_path = video_path if 'video_path' in locals() and video_path else video_path_dl if 'video_path_dl' in locals() and video_path_dl else None
+video_name = video_name if 'video_name' in locals() and video_name else video_name_dl if 'video_name_dl' in locals() and video_name_dl else None
 
 # SECTION 2: AUDIO EXTRACTION
 audio_path = None
