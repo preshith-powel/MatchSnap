@@ -25,7 +25,16 @@ def combine_highlights(video_name):
         print("No clips found to combine.")
         return
 
-    clips.sort()
+    # Sort by the trailing index number (timeline order) not alphabetically.
+    # e.g. sample1_ENSEMBLE_shot_03.mp4 → key=3
+    #      sample1_OCR_goal_12.mp4      → key=12
+    # This ensures shots and goals interleave correctly by time.
+    def clip_sort_key(filename):
+        try:
+            return int(filename.rsplit("_", 1)[-1].replace(".mp4", ""))
+        except ValueError:
+            return 0
+    clips.sort(key=clip_sort_key)
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 

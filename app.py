@@ -177,15 +177,66 @@ with tab2:
         if st.session_state['video_processed']:
             if not st.session_state['highlights_ready']:
                 if st.button("Generate Highlights"):
-                    with st.spinner("Running MatchSnap pipeline..."):
+                    import threading
+                    import queue
+                    import time
+                    progress_queue = queue.Queue()
+                    progress_bar = st.progress(0, text="Highlight generation progress")
+                    status_placeholder = st.empty()
+                    def run_highlight_generation():
                         try:
-                            subprocess.run(["python", "main.py", st.session_state['downloaded_video_path'], os.path.splitext(st.session_state['downloaded_video_path'])[0] + ".wav"], check=True)
-                            st.success("Highlights generated!")
-                            log("Pipeline started")
-                            log("Highlights generated")
-                            st.session_state['highlights_ready'] = True
+                            cmd = ["python", "main.py", st.session_state['downloaded_video_path'], os.path.splitext(st.session_state['downloaded_video_path'])[0] + ".wav"]
+                            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                            eta = None
+                            status = None
+                            for line in process.stdout:
+                                if line.startswith("PROGRESS:"):
+                                    try:
+                                        percent = int(line.split(":")[1].strip())
+                                        progress_queue.put((percent, eta, status))
+                                    except Exception:
+                                        pass
+                                elif line.startswith("ETA:"):
+                                    eta = line.split(":",1)[1].strip()
+                                elif line.startswith("STATUS:"):
+                                    status = line.split(":",1)[1].strip()
+                                elif "Highlights generated" in line:
+                                    progress_queue.put((100, eta, status))
+                                elif line.strip():
+                                    # Only log important events, not progress/status/ETA
+                                    if not (line.startswith("PROGRESS:") or line.startswith("ETA:") or line.startswith("STATUS:")):
+                                        log(line.strip())
+                            process.wait()
+                            progress_queue.put(100)
                         except Exception as e:
-                            st.warning(f"Pipeline failed: {e}")
+                            progress_queue.put(f"error:{e}")
+                    thread = threading.Thread(target=run_highlight_generation)
+                    thread.start()
+                    finished = False
+                    while not finished:
+                        try:
+                            item = progress_queue.get(timeout=0.2)
+                            if isinstance(item, tuple):
+                                percent, eta, status = item
+                                bar_text = f"Highlight generation progress: {percent}%"
+                                if eta:
+                                    bar_text += f" | ETA: {eta}"
+                                if status:
+                                    status_placeholder.info(status)
+                                progress_bar.progress(percent, text=bar_text)
+                                if percent >= 100:
+                                    finished = True
+                                    st.success("Highlights generated!")
+                                    log("Pipeline started")
+                                    log("Highlights generated")
+                                    st.session_state['highlights_ready'] = True
+                            elif isinstance(item, str) and item.startswith("error:"):
+                                status_placeholder.warning(f"Highlight generation failed: {item[6:]}")
+                                finished = True
+                        except queue.Empty:
+                            if not thread.is_alive():
+                                finished = True
+                        time.sleep(0.1)
             # After highlights ready, show download
             if st.session_state['highlights_ready']:
                 final_video_path = os.path.join("outputs", f"{Path(st.session_state['downloaded_video_name']).stem}_final_highlights.mp4")
@@ -200,7 +251,6 @@ with tab2:
                     st.warning("Final highlight video not found yet.")
 
         # SECTION 3: RUN MATCHSNAP PIPELINE
-        pipeline_run = False
         if 'video_path' in locals() and 'audio_path' in locals() and video_path and audio_path:
             st.header("3. Generate Highlights")
             if st.button("Generate Highlights"):
@@ -227,6 +277,7 @@ if video_path and audio_path:
                 # Show output in event log
                 if result.stdout:
                     log(result.stdout)
+
                 if result.stderr:
                     log(f"stderr: {result.stderr}")
                 pipeline_run = True

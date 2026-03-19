@@ -33,7 +33,7 @@ class FrameDifference:
 
             diff = cv2.absdiff(prev_gray, gray)
 
-            score = np.sum(diff)
+            score = np.mean(diff)
 
             scores.append(score)
 

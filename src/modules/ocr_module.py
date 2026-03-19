@@ -95,3 +95,61 @@ class ScoreboardOCR:
         confidence = (top_conf + bottom_conf) / 2
 
         return score, confidence
+    
+def get_goal_timestamps(self, loader, fps, total_frames):
+    """
+    Scan full video using VideoLoader, return list of confirmed goal events.
+    Each event: {timestamp, score_before, score_after, confidence, event, source*
+    """
+    prev_score = None
+    goal_events = []
+
+    for frame_id, frame in loader.frame_generator(step=25):
+        time_sec = frame_id / fps
+        score, conf = self.extract_score(frame)
+
+        if score is None or conf < 0.85:
+            continue
+
+        if prev_score is None:
+            prev_score = score
+            continue
+
+        if score != prev_score:
+            prev_a, prev_b = map(int, prev_score.split("-"))
+            curr_a, curr_b = map(int, score.split("-"))
+
+            # Valid goal: total increases by exactly 1
+            if (curr_a + curr_b) - (prev_a + prev_b) == 1:
+
+                # Stability check: confirm score holds for 3 of next 5 seconds
+                stable = 0
+                for k in range(1, 6):
+                    loader.cap.set(
+                        cv2.CAP_PROP_POS_FRAMES,
+                        frame_id + int(k * fps)
+                    )
+                    ret, nf = loader.cap.read()
+                    if not ret: continue
+                    ns, nc = self.extract_score(nf)
+                    if ns == score and nc > 0.85:
+                        stable += 1
+
+                if stable >= 3:
+                    goal_events.append({
+                        "timestamp":    time_sec,
+                        "score_before": prev_score,
+                        "score_after":  score,
+                        "confidence":   1.0,
+                        "event":        "goal",
+                        "source":       "ocr",
+                        "center":       time_sec,
+                        "priority":     100,   # always highest
+                        "goal":         True
+                    })
+
+            prev_score = score
+
+    # Reset video pointer after scanning
+    loader.reset()
+    return goal_events
