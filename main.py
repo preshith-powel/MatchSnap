@@ -57,13 +57,14 @@ frames_data    = []
 
 goal_events      = []
 prev_score       = None
-last_goal_time   = -100
-confirmed_scores = set()   # replay guard — each score fires exactly once
-GOAL_COOLDOWN    = 90
+confirmed_scores = set()   # replay guard — each score string fires exactly once
+# NOTE: No GOAL_COOLDOWN needed — confirmed_scores already prevents replay re-detection.
+# GOAL_COOLDOWN was blocking legitimate second goals within 90s. Removed.
 
 # OCR vanish tracking — for ending clip detection
 last_ocr_success_time = 0.0
 ocr_vanish_time       = None
+ocr_missing_since     = None   # timestamp when OCR board last disappeared
 
 
 # ------------------------------------------------
@@ -71,13 +72,46 @@ ocr_vanish_time       = None
 # ------------------------------------------------
 
 def green_ratio(frame):
-    """Fraction of pixels that are grass-green."""
+    """Fraction of pixels that are grass-green — full frame."""
     hsv  = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
     mask = cv2.inRange(hsv, np.array([35, 40, 40]), np.array([85, 255, 255]))
     return float(np.sum(mask > 0) / mask.size)
 
 
+def center_green_ratio(frame):
+    """
+    Fraction of grass-green pixels in the CENTER 50% of the frame.
+    This is the key closeup detector:
+      Wide play shot  → center is mostly pitch → center_green > 0.30
+      Face closeup    → center is face/jersey  → center_green ≈ 0.00
+      Ground closeup  → center is body/legs    → center_green < 0.10
+      Touchline shot  → center is players      → center_green < 0.12
+      Crowd shot      → center is crowd        → center_green ≈ 0.00
+    """
+    h, w = frame.shape[:2]
+    # Crop to center 50% height and 50% width
+    y1, y2 = h // 4, 3 * h // 4
+    x1, x2 = w // 4, 3 * w // 4
+    center  = frame[y1:y2, x1:x2]
+    hsv     = cv2.cvtColor(center, cv2.COLOR_BGR2HSV)
+    mask    = cv2.inRange(hsv, np.array([35, 40, 40]), np.array([85, 255, 255]))
+    return float(np.sum(mask > 0) / mask.size)
+
+
+def is_closeup_frame(frame):
+    """
+    Returns True if the frame is a player/crowd closeup that must not
+    appear in normal highlight clips.
+    A frame is a closeup if center green < 0.15 (no pitch at center).
+    This catches: face closeups, body closeups, ground-level shots,
+    touchline player shots, crowd shots — all 7 problem frame types.
+    Wide play frames have center_green > 0.30 and will NOT be rejected.
+    """
+    return center_green_ratio(frame) < 0.15
+
+
 def is_wide_gameplay_frame(frame):
+    """Full-frame green check — used for find_wide_start clip start detection."""
     return green_ratio(frame) > 0.30
 
 
@@ -175,13 +209,13 @@ def find_clean_clip_end(start_time):
 
         elapsed = i / fps
 
-        # Check for audience frame — no green at all (crowd/player closeup)
-        gr = green_ratio(frame)
-        if gr < 0.08:
-            # Only stop if we already have minimum length
+        # Stop if this is any closeup frame (face, body, ground, crowd, touchline)
+        # Uses center green ratio — much more reliable than full-frame for
+        # ground-level shots and touchline closeups
+        if is_closeup_frame(frame):
             if elapsed >= MIN_CLIP:
                 return start_time + elapsed
-            # Otherwise keep scanning — might recover if brief cutaway
+            # If under minimum, note it but keep scanning
 
         if prev is not None:
             diff = loader.compute_frame_difference(prev, frame)
@@ -247,15 +281,17 @@ for frame_id, frame in loader.frame_generator(step=10):
             max(0, time_sec - 1),
             min(duration, time_sec + 1)
         )
-        gr = green_ratio(frame)
+        gr    = green_ratio(frame)
+        cgr   = center_green_ratio(frame)
 
         frames_data.append({
-            "frame_id":    frame_id,
-            "time":        time_sec,
-            "visual":      visual_score,
-            "audio":       audio_score,
-            "frame":       frame,
-            "green_ratio": gr
+            "frame_id":     frame_id,
+            "time":         time_sec,
+            "visual":       visual_score,
+            "audio":        audio_score,
+            "frame":        frame,
+            "green_ratio":  gr,
+            "center_green": cgr
         })
 
     prev_frame = frame
@@ -268,15 +304,22 @@ for frame_id, frame in loader.frame_generator(step=10):
 
     if score is not None and conf >= 0.85:
         last_ocr_success_time = time_sec
+        ocr_missing_since = None          # board is back — reset disappear tracker
 
     if score is None or conf < 0.85:
-        # Ending clip: board gone 25+ seconds in last 180s of video
-        if (ocr_vanish_time is None
-                and time_sec > duration - 180
-                and last_ocr_success_time > 0
-                and time_sec - last_ocr_success_time >= 25):
-            ocr_vanish_time = last_ocr_success_time
-            print(f"\n[END] Scoreboard vanished at {format_time(ocr_vanish_time)}\n")
+        # Board vanished or unreadable
+        # Track how long it has been missing
+        if ocr_missing_since is None:
+            ocr_missing_since = time_sec
+        elif time_sec - ocr_missing_since >= 2.0:
+            # Missing for 2+ seconds — reset baseline so when it returns
+            # we do NOT compare against stale prev_score.
+            # Example: 0-1 -> [disappears 3s] -> 0-1  must NOT trigger goal.
+            # Example: 0-1 -> [GOOOOL 7s]    -> 1-1  MUST trigger goal.
+            # By clearing prev_score here, both cases work:
+            #   - When board returns showing SAME score → prev_score = score, no goal
+            #   - When board returns showing NEW score  → delta==1 → goal registered
+            prev_score = None
         continue
 
     if prev_score is None:
@@ -286,29 +329,99 @@ for frame_id, frame in loader.frame_generator(step=10):
     if score != prev_score:
         prev_a, prev_b = map(int, prev_score.split("-"))
         curr_a, curr_b = map(int, score.split("-"))
+        delta = (curr_a + curr_b) - (prev_a + prev_b)
 
-        if (curr_a + curr_b) - (prev_a + prev_b) == 1:
+        # GUARD: only accept plausible score transitions.
+        # Total goals must never decrease (delta < 0 = misread during replay).
+        # Total goals must never jump by more than 1 (delta > 1 = misread).
+        # If implausible, discard silently — do NOT update prev_score.
+        if delta < 0 or delta > 1:
+            # Corrupted OCR read — ignore completely, keep prev_score unchanged
+            continue
 
+        if delta == 1:
+            # Valid goal transition
             if score in confirmed_scores:
+                # Already registered — just sync
                 prev_score = score
                 continue
 
-            if time_sec - last_goal_time < GOAL_COOLDOWN:
+            # ── STABILITY CHECK ───────────────────────────────────────
+            # Scan up to 15 seconds after first detection.
+            # Why 15s: broadcasts show a GOOOOL! animation for up to 7 seconds
+            # which completely hides the scoreboard region — OCR returns None
+            # during this entire period. We must scan PAST the animation to
+            # collect 3 genuine confirmations.
+            #
+            # Rules:
+            #   - OCR returns None → animation/occlusion hiding score → SKIP
+            #     (do not count as failure — the score is just hidden)
+            #   - OCR returns a DIFFERENT score with high confidence → REJECT
+            #     (genuine misread — abort immediately)
+            #   - OCR returns the expected new score → count as confirmation
+            #
+            # confirmed_time = first frame that confirmed the new score
+            # — used as the true goal center timestamp.
+            stable_count   = 0
+            confirmed_time = None
+            rejected       = False
+
+            for k in range(1, 16):   # scan up to 15 seconds
+                check_frame_id = frame_id + int(k * fps)
+                if check_frame_id >= total_frames:
+                    break
+                loader.cap.set(cv2.CAP_PROP_POS_FRAMES, check_frame_id)
+                ret, check_frame = loader.cap.read()
+                if not ret:
+                    break
+                chk_score, chk_conf = ocr.extract_score(check_frame)
+
+                if chk_score is None or chk_conf < 0.85:
+                    # Cannot read scoreboard — GOOOOL animation or occlusion.
+                    # Skip this second entirely, keep scanning.
+                    continue
+
+                if chk_score == score:
+                    # Confirmed — score is genuinely showing
+                    stable_count += 1
+                    if confirmed_time is None:
+                        confirmed_time = frame_id / fps + k
+                    if stable_count >= 3:
+                        break   # enough confirmations — stop early
+                else:
+                    # Different score read with high confidence
+                    chk_a, chk_b = map(int, chk_score.split("-"))
+                    chk_delta = (chk_a + chk_b) - (prev_a + prev_b)
+                    if chk_delta < 0 or chk_delta > 1:
+                        # Implausible transition — OCR noise, keep scanning
+                        continue
+                    else:
+                        # Plausible different score — genuine mismatch, reject
+                        rejected = True
+                        break
+
+            if rejected or stable_count < 3:
+                # Either explicitly rejected or never got 3 stable reads.
+                # Do NOT update prev_score — next genuine change will still fire.
                 continue
 
+            # true_goal_time = first frame that confirmed the new score
+            true_goal_time = confirmed_time if confirmed_time else time_sec
+
             confirmed_scores.add(score)
-            last_goal_time = time_sec
 
-            # FIXED WINDOW: exactly 6s before and 6s after goal moment
-            goal_start = max(0, time_sec - 6)
-            goal_end   = min(duration, time_sec + 6)
+            goal_end   = min(duration, true_goal_time + 10)
 
-            # But start must be from a wide-field frame
-            wide_start = find_wide_start(time_sec - 4)
-            goal_start = min(wide_start, goal_start)   # take earlier of the two
+            # Start from the first wide-field frame going backwards from goal.
+            # Cap: never start more than 10s before goal.
+            # Do NOT use min() — that picks the earlier (possibly closeup) time.
+            # wide_start IS the correct start; just clamp it to the 10s window.
+            wide_start = find_wide_start(true_goal_time - 8)
+            earliest   = max(0, true_goal_time - 10)
+            goal_start = max(wide_start, earliest)
 
             goal_events.append({
-                "center":     time_sec,
+                "center":     true_goal_time,
                 "start":      goal_start,
                 "end":        goal_end,
                 "goal":       True,
@@ -319,12 +432,29 @@ for frame_id, frame in loader.frame_generator(step=10):
                 "clip_type":  "normal"
             })
 
-            print(f"\n[OCR] GOAL at {format_time(time_sec)} | {prev_score} -> {score}\n")
+            print(f"\n[OCR] GOAL at {format_time(true_goal_time)} "
+                  f"| {prev_score} -> {score} "
+                  f"(stable={stable_count}/5, first_read={format_time(time_sec)})\n")
 
+        # delta == 0 means score text changed but totals same (team names swapped
+        # or minor OCR variation) — safe to update prev_score
         prev_score = score
 
 
 print("\n\nFrame scan completed.")
+
+# ------------------------------------------------
+# Ending clip detection (post-scan — reliable)
+# ------------------------------------------------
+# Simply check: when was the LAST time OCR ever saw the scoreboard?
+# If it was more than 30 seconds before the video ends, that IS the vanish point.
+# This avoids the window-size problem entirely — works regardless of video length.
+if last_ocr_success_time > 0 and duration - last_ocr_success_time >= 30:
+    ocr_vanish_time = last_ocr_success_time
+    print(f"[END] Scoreboard last seen at {format_time(ocr_vanish_time)} "
+          f"({duration - ocr_vanish_time:.0f}s before video end) → ending clip set")
+else:
+    print("[END] No ending clip — scoreboard visible until near video end")
 
 
 # ------------------------------------------------
@@ -360,7 +490,9 @@ def avg_green_after(spike_time, scan_seconds=8):
     slice_ = frames_data[lo:hi]
     if not slice_:
         return 1.0   # unknown — don't reject
-    return float(np.mean([f["green_ratio"] for f in slice_]))
+    # Use center_green — better signal for detecting post-spike closeup sequences
+    vals = [f.get("center_green", f["green_ratio"]) for f in slice_]
+    return float(np.mean(vals))
 
 
 # ------------------------------------------------
@@ -373,8 +505,11 @@ last_event_time = -min_gap_seconds
 
 for f in frames_data:
 
-    # FILTER 1: spike frame itself must show meaningful pitch (not full closeup)
-    if f.get("green_ratio", 1.0) < 0.18:
+    # FILTER 1: spike frame must not be a closeup frame
+    # Uses center green ratio — catches face/body/ground closeups that
+    # full-frame green_ratio misses (e.g. player lying on grass scores 0.30
+    # full-frame but near-zero at center because body fills center)
+    if is_closeup_frame(f["frame"]):
         continue
 
     visual_norm    = (f["visual"] - visual_mean) / (visual_std + 1e-6)
@@ -423,13 +558,100 @@ for f in frames_data:
 # Merge + rank
 # ------------------------------------------------
 
-events        = merge_events(goal_events, events)
+events        = merge_events(goal_events, events, min_gap=60)
 events_ranked = sorted(events, key=lambda x: x["priority"], reverse=True)
 
 print("\nAll detected events:\n")
 for e in events_ranked:
     tag = "[OCR]" if e.get("source") == "ocr" else "[ENS]"
     print(f"  {tag}  {format_time(e['center'])}  conf={e.get('confidence',0):.2f}  {e.get('event','?')}")
+
+
+# ------------------------------------------------
+# Chunk export — raw clips for ML training data
+# Exports ALL detected events (goals + ensemble) before any filtering.
+# Saved to data/chunks/{video_name}/
+# Filename encodes: source, event type, timestamp, confidence.
+# These clips are unfiltered and suitable for manual labeling / ML training.
+# ------------------------------------------------
+
+import shutil, csv
+
+video_name_chunks = os.path.splitext(os.path.basename(VIDEO_PATH))[0]
+chunks_folder     = os.path.join("data", "chunks", video_name_chunks)
+
+if os.path.exists(chunks_folder):
+    shutil.rmtree(chunks_folder)
+os.makedirs(chunks_folder)
+
+# Use ffmpeg directly — same path as highlight_exporter
+try:
+    from highlight_exporter import FFMPEG_PATH, sec_to_hms, _run_copy
+    ffmpeg_ok = True
+except ImportError:
+    ffmpeg_ok = False
+
+chunk_manifest = []   # for CSV label file
+
+print(f"\nExporting {len(events)} raw chunks to {chunks_folder}/\n")
+
+for i, e in enumerate(sorted(events, key=lambda x: x["center"])):
+    c_start  = max(0, e["start"])
+    c_end    = min(duration, e["end"])
+    if c_start >= c_end:
+        continue
+
+    source   = e.get("source", "ens").upper()
+    event    = e.get("event", "unknown")
+    conf     = e.get("confidence", 0.0)
+    center_t = e.get("center", 0)
+    is_goal  = e.get("goal", False)
+
+    # Filename: {name}_{SOURCE}_{event}_{mm:ss}_{conf}_{idx:03d}.mp4
+    mm  = int(center_t) // 60
+    ss  = int(center_t) % 60
+    fname = f"{video_name_chunks}_{source}_{event}_{mm:03d}m{ss:02d}s_{conf:.2f}_{i:03d}.mp4"
+    fpath = os.path.join(chunks_folder, fname)
+
+    if ffmpeg_ok:
+        _run_copy(VIDEO_PATH, c_start, c_end, fpath)
+    else:
+        import subprocess
+        subprocess.run(
+            ["ffmpeg", "-y", "-ss", sec_to_hms(c_start),
+             "-to", sec_to_hms(c_end), "-i", VIDEO_PATH,
+             "-c", "copy", fpath],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+
+    chunk_manifest.append({
+        "filename":   fname,
+        "source":     source,
+        "event":      event,
+        "center_sec": round(center_t, 2),
+        "start_sec":  round(c_start, 2),
+        "end_sec":    round(c_end, 2),
+        "confidence": round(conf, 3),
+        "is_goal":    int(is_goal),
+        "label":      ""   # blank — to be filled during manual labeling
+    })
+
+    print(f"  [{i:03d}] {source:8s} {event:8s}  {format_time(center_t)}"
+          f"  conf={conf:.2f}  {os.path.basename(fpath)}")
+
+# Write CSV manifest — ready for ML labeling
+csv_path = os.path.join(chunks_folder, "_labels.csv")
+with open(csv_path, "w", newline="") as csvf:
+    fieldnames = ["filename","source","event","center_sec","start_sec",
+                  "end_sec","confidence","is_goal","label"]
+    writer = csv.DictWriter(csvf, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(chunk_manifest)
+
+print(f"\nChunk manifest saved: {csv_path}")
+print(f"Total chunks: {len(chunk_manifest)}")
+print(f"  Goals (OCR): {sum(1 for r in chunk_manifest if r['is_goal'])}")
+print(f"  Shots/events: {sum(1 for r in chunk_manifest if not r['is_goal'])}")
 
 
 # ------------------------------------------------
@@ -464,8 +686,8 @@ intro_event = {
 # Ending clip: OCR board vanishes in last 180s for 25+ seconds
 ending_event = None
 if ocr_vanish_time is not None:
-    ending_start = max(0, ocr_vanish_time - 5)
-    ending_end   = min(ending_start + 10, duration)
+    ending_start = max(0, ocr_vanish_time - 5)   # 5s before scoreboard vanishes
+    ending_end   = min(ocr_vanish_time + 10, duration)  # 10s after vanish
     ending_event = {
         "center": ocr_vanish_time, "start": ending_start, "end": ending_end,
         "goal": False, "priority": 0, "event": "ending",
