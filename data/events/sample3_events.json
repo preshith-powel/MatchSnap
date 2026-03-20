@@ -1,0 +1,146 @@
+[
+  {
+    "center": 110.0,
+    "start": 95.0,
+    "end": 103.72,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.698,
+    "goal": false
+  },
+  {
+    "center": 290.8,
+    "start": 275.8,
+    "end": 286.48,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.784,
+    "goal": false
+  },
+  {
+    "center": 445.2,
+    "start": 430.2,
+    "end": 436.59999999999997,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.837,
+    "goal": false
+  },
+  {
+    "center": 520.4,
+    "start": 505.4,
+    "end": 514.48,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.665,
+    "goal": false
+  },
+  {
+    "center": 1931.2,
+    "start": 1921.2,
+    "end": 1941.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 2556.8,
+    "start": 2541.8,
+    "end": 2551.48,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.988,
+    "goal": false
+  },
+  {
+    "center": 3186.8,
+    "start": 3173.28,
+    "end": 3186.5600000000004,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.758,
+    "goal": false
+  },
+  {
+    "center": 3644.0,
+    "start": 3629.0,
+    "end": 3636.4,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.614,
+    "goal": false
+  },
+  {
+    "center": 3740.4,
+    "start": 3725.4,
+    "end": 3738.2000000000003,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.819,
+    "goal": false
+  },
+  {
+    "center": 3812.4,
+    "start": 3799.48,
+    "end": 3812.16,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.958,
+    "goal": false
+  },
+  {
+    "center": 4049.6,
+    "start": 4034.6,
+    "end": 4039.6,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.721,
+    "goal": false
+  },
+  {
+    "center": 4212.8,
+    "start": 4201.320000000001,
+    "end": 4208.4400000000005,
+    "event": "unknown",
+    "source": "ensemble",
+    "confidence": 0.743,
+    "goal": false
+  },
+  {
+    "center": 4413.2,
+    "start": 4403.2,
+    "end": 4423.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 4992.8,
+    "start": 4982.8,
+    "end": 5002.8,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 5616.8,
+    "start": 5606.8,
+    "end": 5626.8,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 5733.6,
+    "start": 5718.6,
+    "end": 5733.360000000001,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 0.644,
+    "goal": false
+  }
+]

@@ -1,11 +1,11 @@
 import cv2
 
-VIDEO_PATH = "data/raw_videos/sample1.mp4"
+VIDEO_PATH = "data/raw_videos/sample3.mp4"
 
 cap = cv2.VideoCapture(VIDEO_PATH)
 
 # Jump to a moment after a goal
-cap.set(cv2.CAP_PROP_POS_FRAMES, 150000)
+cap.set(cv2.CAP_PROP_POS_FRAMES, 145000)
 
 ret, frame = cap.read()
 

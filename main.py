@@ -61,8 +61,10 @@ last_goal_time   = -100
 confirmed_scores = set()   # replay guard — each score fires exactly once
 GOAL_COOLDOWN    = 90
 
-# 5-second confirmation window state
-pending_goal = None   # dict: {score, change_time, prev_score} — waiting for confirmation
+# 3-of-5 frame confirmation state
+# When score changes, check next 5 OCR frames sequentially (no seeking).
+# If 3+ show the new score → confirmed goal.
+pending_goal = None   # {new_score, prev_score, change_time, checks, confirms}
 
 # OCR vanish tracking — for ending clip detection
 last_ocr_success_time = 0.0
@@ -286,14 +288,18 @@ for frame_id, frame in loader.frame_generator(step=10):
         prev_score = score
         continue
 
-    # ── Step 1: Check if a pending goal has now been confirmed (5s elapsed) ──
+    # ── Step 1: If a goal is pending, check this OCR frame ──
     if pending_goal is not None:
         pg = pending_goal
-        time_since_change = time_sec - pg["change_time"]
+        pg["checks"] += 1
 
-        if time_since_change >= 5.0:
-            if score == pg["new_score"]:
-                # Score has held for 5+ seconds → CONFIRMED GOAL
+        if score == pg["new_score"]:
+            pg["confirms"] += 1
+
+        # After 5 OCR frames, make the decision
+        if pg["checks"] >= 5:
+            if pg["confirms"] >= 2:
+                # 3 of 5 frames confirmed the new score → GOAL
                 change_time = pg["change_time"]
 
                 if pg["new_score"] not in confirmed_scores and \
@@ -302,9 +308,8 @@ for frame_id, frame in loader.frame_generator(step=10):
                     confirmed_scores.add(pg["new_score"])
                     last_goal_time = change_time
 
-                    # Fixed ±10s window around the moment of score change
-                    goal_start = max(0, change_time - 10)
-                    goal_end   = min(duration, change_time + 10)
+                    goal_start = max(0, change_time - 20)
+                    goal_end   = min(duration, change_time + 5)
 
                     goal_events.append({
                         "center":     change_time,
@@ -320,14 +325,12 @@ for frame_id, frame in loader.frame_generator(step=10):
 
                     print(f"\n[OCR] GOAL CONFIRMED at {format_time(change_time)} "
                           f"| {pg['prev_score']} -> {pg['new_score']} "
-                          f"(held for {time_since_change:.1f}s)\n")
-
+                          f"({pg['confirms']}/5 frames confirmed)\n")
             else:
-                # Score changed again or reverted — was a false read, discard
                 print(f"\n[OCR] False positive discarded: {pg['new_score']} "
-                      f"did not hold (now showing {score})\n")
+                      f"only {pg['confirms']}/5 frames confirmed\n")
 
-            pending_goal = None  # clear regardless
+            pending_goal = None  # clear after decision
 
     # ── Step 2: Detect a new score change ──
     if score != prev_score:
@@ -335,16 +338,17 @@ for frame_id, frame in loader.frame_generator(step=10):
         curr_a, curr_b = map(int, score.split("-"))
 
         if (curr_a + curr_b) - (prev_a + prev_b) == 1:
-            # Valid +1 change — start confirmation window
             if score not in confirmed_scores and \
                time_sec - last_goal_time >= GOAL_COOLDOWN:
                 pending_goal = {
                     "new_score":   score,
                     "prev_score":  prev_score,
-                    "change_time": time_sec
+                    "change_time": time_sec,
+                    "checks":      0,
+                    "confirms":    0
                 }
                 print(f"\n[OCR] Score change detected: {prev_score} -> {score} "
-                      f"at {format_time(time_sec)} — waiting 5s to confirm...\n")
+                      f"at {format_time(time_sec)} — checking next 5 frames...\n")
 
         prev_score = score
 
@@ -511,9 +515,38 @@ for e in final_export:
 
 
 # ------------------------------------------------
+# Save events to JSON (for Phase 3 auto_generate.py)
+# ------------------------------------------------
+
+import json
+
+video_name  = os.path.splitext(os.path.basename(VIDEO_PATH))[0]
+events_dir  = "data/events"
+os.makedirs(events_dir, exist_ok=True)
+events_json = os.path.join(events_dir, f"{video_name}_events.json")
+
+# Save export_events only (goals + top shots) — not intro/ending
+json_payload = []
+for e in export_events:
+    json_payload.append({
+        "center":     e["center"],
+        "start":      e["start"],
+        "end":        e["end"],
+        "event":      e.get("event", "unknown"),
+        "source":     e.get("source", "ensemble"),
+        "confidence": e.get("confidence", 0.0),
+        "goal":       e.get("goal", False),
+    })
+
+with open(events_json, "w") as f:
+    json.dump(json_payload, f, indent=2)
+
+print(f"\n[JSON] Events saved: {events_json}  ({len(json_payload)} events)")
+
+
+# ------------------------------------------------
 # Export
 # ------------------------------------------------
 
 generate_highlights(VIDEO_PATH, final_export)
-video_name = os.path.splitext(os.path.basename(VIDEO_PATH))[0]
 combine_highlights(video_name)
