@@ -58,13 +58,8 @@ frames_data    = []
 goal_events      = []
 prev_score       = None
 last_goal_time   = -100
-confirmed_scores = set()   # replay guard — each score fires exactly once
+confirmed_scores = set()   # each score string fires exactly once
 GOAL_COOLDOWN    = 90
-
-# 3-of-5 frame confirmation state
-# When score changes, check next 5 OCR frames sequentially (no seeking).
-# If 3+ show the new score → confirmed goal.
-pending_goal = None   # {new_score, prev_score, change_time, checks, confirms}
 
 # OCR vanish tracking — for ending clip detection
 last_ocr_success_time = 0.0
@@ -133,7 +128,12 @@ def find_wide_start(event_time):
 # Detect next broadcast cut (used for goal clips + intro)
 # ------------------------------------------------
 
-def detect_next_cut(start_time, max_seconds=15):
+def detect_next_cut(start_time, max_seconds=15, min_seconds=3):
+    """
+    Scans forward from start_time, returns time of first broadcast cut.
+    min_seconds: guaranteed minimum clip length before a cut is allowed.
+    max_seconds: hard cap — fallback if no cut found.
+    """
     loader.cap.set(cv2.CAP_PROP_POS_FRAMES, int(start_time * fps))
     prev = None
     for i in range(int(max_seconds * fps)):
@@ -143,11 +143,12 @@ def detect_next_cut(start_time, max_seconds=15):
         if prev is None:
             prev = frame
             continue
+        elapsed = i / fps
         diff = loader.compute_frame_difference(prev, frame)
-        if diff > 35:
-            return start_time + i / fps
+        if diff > 35 and elapsed >= min_seconds:
+            return start_time + elapsed
         prev = frame
-    return start_time + 6
+    return start_time + min(max_seconds, 6)
 
 
 # ------------------------------------------------
@@ -271,10 +272,10 @@ for frame_id, frame in loader.frame_generator(step=10):
 
     score, conf = ocr.extract_score(frame)
 
-    if score is not None and conf >= 0.85:
+    if score is not None and conf >= 0.75:
         last_ocr_success_time = time_sec
 
-    if score is None or conf < 0.85:
+    if score is None or conf < 0.75:
         # Ending clip: board gone 25+ seconds in last 180s of video
         if (ocr_vanish_time is None
                 and time_sec > duration - 180
@@ -288,67 +289,40 @@ for frame_id, frame in loader.frame_generator(step=10):
         prev_score = score
         continue
 
-    # ── Step 1: If a goal is pending, check this OCR frame ──
-    if pending_goal is not None:
-        pg = pending_goal
-        pg["checks"] += 1
-
-        if score == pg["new_score"]:
-            pg["confirms"] += 1
-
-        # After 5 OCR frames, make the decision
-        if pg["checks"] >= 5:
-            if pg["confirms"] >= 2:
-                # 3 of 5 frames confirmed the new score → GOAL
-                change_time = pg["change_time"]
-
-                if pg["new_score"] not in confirmed_scores and \
-                   change_time - last_goal_time >= GOAL_COOLDOWN:
-
-                    confirmed_scores.add(pg["new_score"])
-                    last_goal_time = change_time
-
-                    goal_start = max(0, change_time - 20)
-                    goal_end   = min(duration, change_time + 5)
-
-                    goal_events.append({
-                        "center":     change_time,
-                        "start":      goal_start,
-                        "end":        goal_end,
-                        "goal":       True,
-                        "priority":   100,
-                        "event":      "goal",
-                        "source":     "ocr",
-                        "confidence": 1.0,
-                        "clip_type":  "normal"
-                    })
-
-                    print(f"\n[OCR] GOAL CONFIRMED at {format_time(change_time)} "
-                          f"| {pg['prev_score']} -> {pg['new_score']} "
-                          f"({pg['confirms']}/5 frames confirmed)\n")
-            else:
-                print(f"\n[OCR] False positive discarded: {pg['new_score']} "
-                      f"only {pg['confirms']}/5 frames confirmed\n")
-
-            pending_goal = None  # clear after decision
-
-    # ── Step 2: Detect a new score change ──
+    # ── Immediate goal detection — fire on first frame showing +1 change ──
     if score != prev_score:
         prev_a, prev_b = map(int, prev_score.split("-"))
         curr_a, curr_b = map(int, score.split("-"))
 
         if (curr_a + curr_b) - (prev_a + prev_b) == 1:
+
             if score not in confirmed_scores and \
                time_sec - last_goal_time >= GOAL_COOLDOWN:
-                pending_goal = {
-                    "new_score":   score,
-                    "prev_score":  prev_score,
-                    "change_time": time_sec,
-                    "checks":      0,
-                    "confirms":    0
-                }
-                print(f"\n[OCR] Score change detected: {prev_score} -> {score} "
-                      f"at {format_time(time_sec)} — checking next 5 frames...\n")
+
+                confirmed_scores.add(score)
+                last_goal_time = time_sec
+
+
+                # Fixed window: -10s build-up, +20s forward
+                # No detect_next_cut — it fires on the early scoreboard
+                # flash and cuts the clip before the actual goal moment
+                goal_start = max(0, time_sec - 11)
+                goal_end   = min(duration, time_sec + 7)
+                goal_events.append({
+                    "center":     time_sec,
+                    "start":      goal_start,
+                    "end":        goal_end,
+                    "goal":       True,
+                    "priority":   100,
+                    "event":      "goal",
+                    "source":     "ocr",
+                    "confidence": 1.0,
+                    "clip_type":  "normal"
+                })
+
+                print(f"\n[OCR] GOAL at {format_time(time_sec)} "
+                      f"| {prev_score} -> {score} "
+                      f"| clip {format_time(goal_start)} -> {format_time(goal_end)}\n")
 
         prev_score = score
 
@@ -357,95 +331,164 @@ print("\n\nFrame scan completed.")
 
 
 # ------------------------------------------------
-# Thresholds
+# Audio stats (for scoring segments)
 # ------------------------------------------------
 
-visual_scores = [f["visual"] for f in frames_data]
-audio_scores  = [f["audio"]  for f in frames_data]
-
-visual_mean = np.mean(visual_scores)
-visual_std  = np.std(visual_scores)
-audio_mean  = np.mean(audio_scores)
-audio_std   = np.std(audio_scores)
+audio_scores = [f["audio"] for f in frames_data]
+audio_mean   = np.mean(audio_scores)
+audio_std    = np.std(audio_scores)
 
 
 # ------------------------------------------------
-# Build time-indexed lookup for post-spike scanning
+# STAGE 1: Form continuous green pitch segments
+# STAGE 2: One clip per segment, spike-centered, 10-15s
 # ------------------------------------------------
+# Rules:
+#   - Frame green_ratio >= 0.50 → in segment
+#   - First non-green frame → segment terminates immediately
+#   - Segment < 10s → discard
+#   - Segment 10-15s → one clip = full segment
+#   - Segment > 15s → find peak audio spike, center 15s window,
+#     shift window if needed to stay within segment boundaries
+#   - One clip per segment, no splitting
+#   - Exclude clip if window overlaps any goal clip window
+#   - Rank all clips by peak audio, select top normal_slots
+#   - If not enough → accept fewer (no padding)
 
-# Map time_sec → index in frames_data for fast forward scanning
-time_to_idx = {f["time"]: i for i, f in enumerate(frames_data)}
-frame_times  = [f["time"] for f in frames_data]
+GREEN_MIN        = 0.50   # frame must be 50%+ green
+MIN_SEG_DURATION = 10.0   # discard segments shorter than 10s
+CLIP_MAX         = 15.0   # maximum clip duration
+CLIP_MIN         = 10.0   # minimum clip duration
+TOTAL_HIGHLIGHTS = 10     # total clips excluding intro/ending
 
+print("\nStage 1: Forming green pitch segments...")
 
-def avg_green_after(spike_time, scan_seconds=8):
-    """
-    Returns average green_ratio of frames from spike_time+1 to spike_time+scan_seconds.
-    Used to detect replay starts: if avg < 0.28, frames after spike are closeups.
-    """
-    import bisect
-    lo = bisect.bisect_left(frame_times, spike_time + 1.0)
-    hi = bisect.bisect_right(frame_times, spike_time + scan_seconds)
-    slice_ = frames_data[lo:hi]
-    if not slice_:
-        return 1.0   # unknown — don't reject
-    return float(np.mean([f["green_ratio"] for f in slice_]))
-
-
-# ------------------------------------------------
-# Event Detection — with replay filtering
-# ------------------------------------------------
-
-events          = []
-min_gap_seconds = 15
-last_event_time = -min_gap_seconds
+segments   = []
+seg_start  = None
+seg_frames = []
 
 for f in frames_data:
+    is_green = f.get("green_ratio", 0.0) >= GREEN_MIN
+    if is_green:
+        if seg_start is None:
+            seg_start  = f["time"]
+            seg_frames = []
+        seg_frames.append(f)
+    else:
+        if seg_start is not None and seg_frames:
+            seg_end = seg_frames[-1]["time"]
+            if seg_end - seg_start >= MIN_SEG_DURATION:
+                segments.append({
+                    "start":  seg_start,
+                    "end":    seg_end,
+                    "frames": seg_frames
+                })
+        seg_start  = None
+        seg_frames = []
 
-    # FILTER 1: spike frame itself must show meaningful pitch (not full closeup)
-    if f.get("green_ratio", 1.0) < 0.18:
-        continue
-
-    visual_norm    = (f["visual"] - visual_mean) / (visual_std + 1e-6)
-    audio_norm     = (f["audio"]  - audio_mean)  / (audio_std  + 1e-6)
-    ensemble_score = 0.55 * visual_norm + 0.45 * audio_norm
-
-    if ensemble_score > 1.5:
-
-        time_sec = f["time"]
-
-        if time_sec - last_event_time < min_gap_seconds:
-            continue
-
-        # FILTER 2: scan frames AFTER the spike.
-        # A replay/closeup start has low green in the next 8 seconds.
-        # A real attack has pitch visible throughout.
-        post_green = avg_green_after(time_sec, scan_seconds=8)
-        if post_green < 0.28:
-            # Frames after this spike are mostly closeups → replay cut → skip
-            continue
-
-        frame    = f["frame"]
-        goalpost = detect_goalpost(frame)
-
-        # Start from wide field frame
-        start_time = find_wide_start(time_sec - 5)
-        # End: scan forward, stop at cut OR audience frame, 5-15s window
-        end_time   = find_clean_clip_end(start_time)
-
-        events.append({
-            "center":     time_sec,
-            "start":      start_time,
-            "end":        end_time,
-            "priority":   70 if goalpost else 40,
-            "goal":       False,
-            "event":      "shot" if goalpost else "unknown",
-            "source":     "ensemble",
-            "confidence": round(min(ensemble_score / 5.0, 1.0), 3),
-            "clip_type":  "normal"
+# Flush last segment
+if seg_start is not None and seg_frames:
+    seg_end = seg_frames[-1]["time"]
+    if seg_end - seg_start >= MIN_SEG_DURATION:
+        segments.append({
+            "start":  seg_start,
+            "end":    seg_end,
+            "frames": seg_frames
         })
 
-        last_event_time = time_sec
+print(f"  Found {len(segments)} green segments (>= {MIN_SEG_DURATION}s)")
+
+# Stage 2: one clip per segment, spike-centered 15s window
+print("Stage 2: Building spike-centered clips (10-15s)...")
+
+# Goal clip windows for overlap check
+goal_windows = [(e["center"] - 11, e["center"] + 7) for e in goal_events]
+
+def overlaps_goal(clip_start, clip_end):
+    """Returns True if clip overlaps any goal clip window."""
+    for gw_start, gw_end in goal_windows:
+        if clip_start < gw_end and clip_end > gw_start:
+            return True
+    return False
+
+clips = []
+for seg in segments:
+    seg_s    = seg["start"]
+    seg_e    = seg["end"]
+    seg_dur  = seg_e - seg_s
+
+    # Find peak audio frame within segment
+    best_frame = max(seg["frames"], key=lambda f: f["audio"])
+    spike_time = best_frame["time"]
+    peak_audio = best_frame["audio"]
+
+    if seg_dur <= CLIP_MAX:
+        # Short segment (10-15s) → full segment is the clip
+        clip_start = seg_s
+        clip_end   = seg_e
+    else:
+        # Long segment → center 15s window on spike
+        half       = CLIP_MAX / 2.0
+        clip_start = spike_time - half
+        clip_end   = spike_time + half
+
+        # Shift if window goes outside segment boundaries
+        if clip_start < seg_s:
+            clip_start = seg_s
+            clip_end   = seg_s + CLIP_MAX
+        if clip_end > seg_e:
+            clip_end   = seg_e
+            clip_start = seg_e - CLIP_MAX
+
+        # Clamp to segment
+        clip_start = max(clip_start, seg_s)
+        clip_end   = min(clip_end,   seg_e)
+
+    # Skip if clip overlaps a goal window
+    if overlaps_goal(clip_start, clip_end):
+        continue
+
+    center = (clip_start + clip_end) / 2.0
+    clips.append({
+        "center":      center,
+        "start":       clip_start,
+        "end":         clip_end,
+        "audio_score": peak_audio,
+    })
+
+# Rank by audio score
+clips_ranked = sorted(clips, key=lambda c: c["audio_score"], reverse=True)
+
+# Determine normal slots
+n_goals      = len(goal_events)
+normal_slots = max(0, TOTAL_HIGHLIGHTS - n_goals)
+
+print(f"  {len(clips_ranked)} valid clips | {n_goals} goals | {normal_slots} normal slots")
+
+# Select top clips — enforce gap of CLIP_MAX between selections
+events         = []
+selected_times = []
+
+for clip in clips_ranked:
+    if len(events) >= normal_slots:
+        break
+    too_close = any(abs(clip["center"] - t) < CLIP_MAX for t in selected_times)
+    if too_close:
+        continue
+    events.append({
+        "center":     clip["center"],
+        "start":      clip["start"],
+        "end":        clip["end"],
+        "priority":   50,
+        "goal":       False,
+        "event":      "shot",
+        "source":     "ensemble",
+        "confidence": round(min(clip["audio_score"] / 0.1, 1.0), 3),
+        "clip_type":  "normal"
+    })
+    selected_times.append(clip["center"])
+
+print(f"  Selected {len(events)} normal highlight clips")
 
 
 # ------------------------------------------------
@@ -462,24 +505,18 @@ for e in events_ranked:
 
 
 # ------------------------------------------------
-# Build export list with intro + ending
+# Build export list — exactly 10 highlights
+# Goals always included, normals fill remaining slots
+# Final order: chronological (timeline order)
 # ------------------------------------------------
 
-goals        = [e for e in events if e.get("goal")]
-shots        = [e for e in events if not e.get("goal")]
-shots_sorted = sorted(shots, key=lambda x: x["confidence"], reverse=True)
-combined     = sorted(goals + shots_sorted[:12], key=lambda x: x["center"])
+goals_export  = sorted(goal_events, key=lambda x: x["center"])
+normals_export = sorted(events,     key=lambda x: x["center"])
 
-# Final dedup: within 30s keep higher priority
-export_events      = []
-last_exported_time = -999
-for e in combined:
-    if e["center"] - last_exported_time >= 30:
-        export_events.append(e)
-        last_exported_time = e["center"]
-    else:
-        if e.get("priority", 0) > export_events[-1].get("priority", 0):
-            export_events[-1] = e
+# Combine and sort chronologically
+export_events = sorted(goals_export + normals_export, key=lambda x: x["center"])
+
+print(f"\nFinal export: {len(goals_export)} goals + {len(normals_export)} normal = {len(export_events)} clips")
 
 # Intro clip: second 4 → first broadcast cut, capped at second 14
 intro_cut   = detect_next_cut(4, max_seconds=10)
