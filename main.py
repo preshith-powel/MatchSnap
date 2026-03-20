@@ -61,6 +61,9 @@ last_goal_time   = -100
 confirmed_scores = set()   # replay guard — each score fires exactly once
 GOAL_COOLDOWN    = 90
 
+# 5-second confirmation window state
+pending_goal = None   # dict: {score, change_time, prev_score} — waiting for confirmation
+
 # OCR vanish tracking — for ending clip detection
 last_ocr_success_time = 0.0
 ocr_vanish_time       = None
@@ -283,43 +286,65 @@ for frame_id, frame in loader.frame_generator(step=10):
         prev_score = score
         continue
 
+    # ── Step 1: Check if a pending goal has now been confirmed (5s elapsed) ──
+    if pending_goal is not None:
+        pg = pending_goal
+        time_since_change = time_sec - pg["change_time"]
+
+        if time_since_change >= 5.0:
+            if score == pg["new_score"]:
+                # Score has held for 5+ seconds → CONFIRMED GOAL
+                change_time = pg["change_time"]
+
+                if pg["new_score"] not in confirmed_scores and \
+                   change_time - last_goal_time >= GOAL_COOLDOWN:
+
+                    confirmed_scores.add(pg["new_score"])
+                    last_goal_time = change_time
+
+                    # Fixed ±10s window around the moment of score change
+                    goal_start = max(0, change_time - 10)
+                    goal_end   = min(duration, change_time + 10)
+
+                    goal_events.append({
+                        "center":     change_time,
+                        "start":      goal_start,
+                        "end":        goal_end,
+                        "goal":       True,
+                        "priority":   100,
+                        "event":      "goal",
+                        "source":     "ocr",
+                        "confidence": 1.0,
+                        "clip_type":  "normal"
+                    })
+
+                    print(f"\n[OCR] GOAL CONFIRMED at {format_time(change_time)} "
+                          f"| {pg['prev_score']} -> {pg['new_score']} "
+                          f"(held for {time_since_change:.1f}s)\n")
+
+            else:
+                # Score changed again or reverted — was a false read, discard
+                print(f"\n[OCR] False positive discarded: {pg['new_score']} "
+                      f"did not hold (now showing {score})\n")
+
+            pending_goal = None  # clear regardless
+
+    # ── Step 2: Detect a new score change ──
     if score != prev_score:
         prev_a, prev_b = map(int, prev_score.split("-"))
         curr_a, curr_b = map(int, score.split("-"))
 
         if (curr_a + curr_b) - (prev_a + prev_b) == 1:
-
-            if score in confirmed_scores:
-                prev_score = score
-                continue
-
-            if time_sec - last_goal_time < GOAL_COOLDOWN:
-                continue
-
-            confirmed_scores.add(score)
-            last_goal_time = time_sec
-
-            # FIXED WINDOW: exactly 6s before and 6s after goal moment
-            goal_start = max(0, time_sec - 6)
-            goal_end   = min(duration, time_sec + 6)
-
-            # But start must be from a wide-field frame
-            wide_start = find_wide_start(time_sec - 4)
-            goal_start = min(wide_start, goal_start)   # take earlier of the two
-
-            goal_events.append({
-                "center":     time_sec,
-                "start":      goal_start,
-                "end":        goal_end,
-                "goal":       True,
-                "priority":   100,
-                "event":      "goal",
-                "source":     "ocr",
-                "confidence": 1.0,
-                "clip_type":  "normal"
-            })
-
-            print(f"\n[OCR] GOAL at {format_time(time_sec)} | {prev_score} -> {score}\n")
+            # Valid +1 change — start confirmation window
+            if score not in confirmed_scores and \
+               time_sec - last_goal_time >= GOAL_COOLDOWN:
+                pending_goal = {
+                    "new_score":   score,
+                    "prev_score":  prev_score,
+                    "change_time": time_sec
+                }
+                print(f"\n[OCR] Score change detected: {prev_score} -> {score} "
+                      f"at {format_time(time_sec)} — waiting 5s to confirm...\n")
 
         prev_score = score
 
