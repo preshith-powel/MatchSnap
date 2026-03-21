@@ -2,10 +2,9 @@ import os
 import subprocess
 
 
-FFMPEG_PATH = "C:/ffmpeg/bin/ffmpeg.exe"
-
+FFMPEG_PATH    = "C:/ffmpeg/bin/ffmpeg.exe"
 HIGHLIGHT_ROOT = "data/highlights"
-OUTPUT_DIR = "outputs"
+OUTPUT_DIR     = "outputs"
 
 
 def combine_highlights(video_name):
@@ -25,10 +24,7 @@ def combine_highlights(video_name):
         print("No clips found to combine.")
         return
 
-    # Sort by the trailing index number (timeline order) not alphabetically.
-    # e.g. sample1_ENSEMBLE_shot_03.mp4 → key=3
-    #      sample1_OCR_goal_12.mp4      → key=12
-    # This ensures shots and goals interleave correctly by time.
+    # Sort by trailing index number (timeline order)
     def clip_sort_key(filename):
         try:
             return int(filename.rsplit("_", 1)[-1].replace(".mp4", ""))
@@ -38,7 +34,8 @@ def combine_highlights(video_name):
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    list_file = "concat_list.txt"
+    list_file   = "concat_list.txt"
+    output_file = f"{OUTPUT_DIR}/{video_name}_final_highlights.mp4"
 
     with open(list_file, "w") as f:
         for clip in clips:
@@ -47,19 +44,22 @@ def combine_highlights(video_name):
             )
             f.write(f"file '{full_path}'\n")
 
-    output_file = f"{OUTPUT_DIR}/{video_name}_final_highlights.mp4"
-
+    # Re-encode during concat to fix audio frame boundary noise.
+    # -c copy causes AAC frame misalignment at clip boundaries
+    # especially after fade filters. Re-encoding with aac fixes this.
     command = [
         FFMPEG_PATH,
         "-y",
-        "-f", "concat",
+        "-f",    "concat",
         "-safe", "0",
-        "-i", list_file,
-        "-c", "copy",
+        "-i",    list_file,
+        "-c:v",  "libx264", "-preset", "fast", "-crf", "22",
+        "-c:a",  "aac", "-ar", "44100", "-b:a", "192k",
+        "-movflags", "+faststart",
         output_file
     ]
 
-    subprocess.run(command)
+    subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     os.remove(list_file)
 
@@ -68,6 +68,4 @@ def combine_highlights(video_name):
 
 
 if __name__ == "__main__":
-
-    # example for sample1.mp4
     combine_highlights("sample1")

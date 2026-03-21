@@ -1,0 +1,119 @@
+[
+  {
+    "center": 298.9,
+    "start": 291.4,
+    "end": 306.4,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 1519.7,
+    "start": 1512.2,
+    "end": 1527.2,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 1641.2,
+    "start": 1630.2,
+    "end": 1648.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 1641.2,
+    "start": 1630.2,
+    "end": 1648.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 2292.4,
+    "start": 2284.9,
+    "end": 2299.9,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 4756.0,
+    "start": 4745.0,
+    "end": 4763.0,
+    "event": "var_goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 4756.0,
+    "start": 4745.0,
+    "end": 4763.0,
+    "event": "var_goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 4963.3,
+    "start": 4955.8,
+    "end": 4970.8,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 5228.4,
+    "start": 5220.9,
+    "end": 5235.9,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 5735.6,
+    "start": 5724.6,
+    "end": 5742.6,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 5735.6,
+    "start": 5724.6,
+    "end": 5742.6,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 5988.4,
+    "start": 5980.9,
+    "end": 5995.9,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 6168.1,
+    "start": 6160.6,
+    "end": 6175.6,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  }
+]

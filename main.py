@@ -61,6 +61,19 @@ last_goal_time   = -100
 confirmed_scores = set()   # each score string fires exactly once
 GOAL_COOLDOWN    = 90
 
+# VAR tracking
+# When a +1 goal fires, store it as pending_var so we can detect a revert
+# var_reverted_scores: scores that were reverted by VAR — real goal allowed through
+pending_var_score  = None   # score string that fired but may be reverted
+pending_var_time   = None   # when that +1 fired
+var_reverted_scores = set() # scores confirmed as VAR reverts
+
+# Halftime guard:
+# If OCR disappears for 60+ seconds (halftime coverage),
+# reset prev_score so second half goals are detected fresh
+HALFTIME_RESET_GAP = 60.0
+last_ocr_gap_reset = 0.0
+
 # OCR vanish tracking — for ending clip detection
 last_ocr_success_time = 0.0
 ocr_vanish_time       = None
@@ -283,46 +296,86 @@ for frame_id, frame in loader.frame_generator(step=10):
                 and time_sec - last_ocr_success_time >= 25):
             ocr_vanish_time = last_ocr_success_time
             print(f"\n[END] Scoreboard vanished at {format_time(ocr_vanish_time)}\n")
+
+        # Halftime guard: if scoreboard absent 60+ seconds, reset prev_score
+        # so second half goals are detected fresh without stale state
+        if (last_ocr_success_time > 0
+                and time_sec - last_ocr_success_time >= HALFTIME_RESET_GAP
+                and time_sec - last_ocr_gap_reset > HALFTIME_RESET_GAP):
+            prev_score         = None
+            last_ocr_gap_reset = time_sec
+            print(f"\n[HT] Scoreboard absent {HALFTIME_RESET_GAP:.0f}s at "
+                  f"{format_time(time_sec)} — resetting OCR state for second half\n")
         continue
 
     if prev_score is None:
         prev_score = score
         continue
 
-    # ── Immediate goal detection — fire on first frame showing +1 change ──
+    # ── OCR change detection ──
     if score != prev_score:
         prev_a, prev_b = map(int, prev_score.split("-"))
         curr_a, curr_b = map(int, score.split("-"))
+        delta = (curr_a + curr_b) - (prev_a + prev_b)
 
-        if (curr_a + curr_b) - (prev_a + prev_b) == 1:
+        # ── +1 change: goal or VAR goal ──
+        if delta == 1:
+            # Allow if: never seen before OR was previously VAR-reverted
+            was_var_reverted = score in var_reverted_scores
+            not_confirmed    = score not in confirmed_scores
+            cooldown_ok      = time_sec - last_goal_time >= GOAL_COOLDOWN
 
-            if score not in confirmed_scores and \
-               time_sec - last_goal_time >= GOAL_COOLDOWN:
+            if (not_confirmed or was_var_reverted) and cooldown_ok:
 
                 confirmed_scores.add(score)
-                last_goal_time = time_sec
+                last_goal_time    = time_sec
+                pending_var_score = score       # watch for revert
+                pending_var_time  = time_sec
 
+                # Remove from var_reverted_scores if real goal after VAR
+                if was_var_reverted:
+                    var_reverted_scores.discard(score)
 
-                # Fixed window: -10s build-up, +20s forward
-                # No detect_next_cut — it fires on the early scoreboard
-                # flash and cuts the clip before the actual goal moment
                 goal_start = max(0, time_sec - 11)
                 goal_end   = min(duration, time_sec + 7)
+
+                event_type = "var_goal" if was_var_reverted else "goal"
+                label      = "[OCR] REAL GOAL (after VAR)" if was_var_reverted else "[OCR] GOAL"
+
                 goal_events.append({
                     "center":     time_sec,
                     "start":      goal_start,
                     "end":        goal_end,
                     "goal":       True,
                     "priority":   100,
-                    "event":      "goal",
+                    "event":      event_type,
                     "source":     "ocr",
                     "confidence": 1.0,
                     "clip_type":  "normal"
                 })
 
-                print(f"\n[OCR] GOAL at {format_time(time_sec)} "
+                print(f"\n{label} at {format_time(time_sec)} "
                       f"| {prev_score} -> {score} "
                       f"| clip {format_time(goal_start)} -> {format_time(goal_end)}\n")
+
+        # ── -1 change: VAR revert ──
+        elif delta == -1:
+            print(f"\n[VAR] Score reverted: {prev_score} -> {score} "
+                  f"at {format_time(time_sec)}")
+
+            if pending_var_score is not None:
+                # Mark the pending score as VAR-reverted
+                var_reverted_scores.add(pending_var_score)
+                # Remove from confirmed so real goal can re-fire
+                confirmed_scores.discard(pending_var_score)
+                print(f"[VAR] '{pending_var_score}' marked as VAR revert — "
+                      f"real goal can still fire")
+                pending_var_score = None
+                pending_var_time  = None
+
+            # Reset cooldown so real goal isn't blocked
+            last_goal_time = -100
+            print(f"[VAR] Cooldown reset — next goal will not be blocked\n")
 
         prev_score = score
 
