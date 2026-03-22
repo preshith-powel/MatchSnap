@@ -141,7 +141,7 @@ def find_wide_start(event_time):
 # Detect next broadcast cut (used for goal clips + intro)
 # ------------------------------------------------
 
-def detect_next_cut(start_time, max_seconds=15, min_seconds=3):
+def detect_next_cut(start_time, max_seconds=18, min_seconds=3):
     """
     Scans forward from start_time, returns time of first broadcast cut.
     min_seconds: guaranteed minimum clip length before a cut is allowed.
@@ -166,7 +166,7 @@ def detect_next_cut(start_time, max_seconds=15, min_seconds=3):
 
 # ------------------------------------------------
 # Find clean clip end for NON-GOAL highlights
-# Stops at: broadcast cut OR audience frame OR 15s max
+# Stops at: broadcast cut OR audience frame OR 18s max
 # Minimum: 5 seconds
 # ------------------------------------------------
 
@@ -176,11 +176,11 @@ def find_clean_clip_end(start_time):
     Stops when:
       1. Broadcast cut detected (frame diff > 35) — camera changed angle
       2. Audience/crowd frame (green_ratio < 0.08) — no pitch visible at all
-      3. 15 seconds reached (hard cap)
+      3. 18 seconds reached (hard cap)
     Returns end time, minimum 5 seconds after start_time.
     """
     MIN_CLIP = 5.0
-    MAX_CLIP = 15.0
+    MAX_CLIP = 18.0
 
     loader.cap.set(cv2.CAP_PROP_POS_FRAMES, int(start_time * fps))
     prev       = None
@@ -336,8 +336,8 @@ for frame_id, frame in loader.frame_generator(step=10):
                 if was_var_reverted:
                     var_reverted_scores.discard(score)
 
-                goal_start = max(0, time_sec - 11)
-                goal_end   = min(duration, time_sec + 7)
+                goal_start = max(0, time_sec - 16)
+                goal_end   = min(duration, time_sec + 8)
 
                 event_type = "var_goal" if was_var_reverted else "goal"
                 label      = "[OCR] REAL GOAL (after VAR)" if was_var_reverted else "[OCR] GOAL"
@@ -394,14 +394,14 @@ audio_std    = np.std(audio_scores)
 
 # ------------------------------------------------
 # STAGE 1: Form continuous green pitch segments
-# STAGE 2: One clip per segment, spike-centered, 10-15s
+# STAGE 2: One clip per segment, spike-centered, 10-18s
 # ------------------------------------------------
 # Rules:
 #   - Frame green_ratio >= 0.50 → in segment
 #   - First non-green frame → segment terminates immediately
 #   - Segment < 10s → discard
-#   - Segment 10-15s → one clip = full segment
-#   - Segment > 15s → find peak audio spike, center 15s window,
+#   - Segment 10-18s → one clip = full segment
+#   - Segment > 18s → find peak audio spike, center 18s window,
 #     shift window if needed to stay within segment boundaries
 #   - One clip per segment, no splitting
 #   - Exclude clip if window overlaps any goal clip window
@@ -410,7 +410,7 @@ audio_std    = np.std(audio_scores)
 
 GREEN_MIN        = 0.50   # frame must be 50%+ green
 MIN_SEG_DURATION = 10.0   # discard segments shorter than 10s
-CLIP_MAX         = 15.0   # maximum clip duration
+CLIP_MAX         = 18.0   # maximum clip duration
 CLIP_MIN         = 10.0   # minimum clip duration
 TOTAL_HIGHLIGHTS = 10     # total clips excluding intro/ending
 
@@ -451,11 +451,11 @@ if seg_start is not None and seg_frames:
 
 print(f"  Found {len(segments)} green segments (>= {MIN_SEG_DURATION}s)")
 
-# Stage 2: one clip per segment, spike-centered 15s window
-print("Stage 2: Building spike-centered clips (10-15s)...")
+# Stage 2: one clip per segment, spike-centered 18s window
+print("Stage 2: Building spike-centered clips (10-18s)...")
 
 # Goal clip windows for overlap check
-goal_windows = [(e["center"] - 11, e["center"] + 7) for e in goal_events]
+goal_windows = [(e["center"] - 16, e["center"] + 8) for e in goal_events]
 
 def overlaps_goal(clip_start, clip_end):
     """Returns True if clip overlaps any goal clip window."""
@@ -476,11 +476,11 @@ for seg in segments:
     peak_audio = best_frame["audio"]
 
     if seg_dur <= CLIP_MAX:
-        # Short segment (10-15s) → full segment is the clip
+        # Short segment (10-18s) → full segment is the clip
         clip_start = seg_s
         clip_end   = seg_e
     else:
-        # Long segment → center 15s window on spike
+        # Long segment → center 18s window on spike
         half       = CLIP_MAX / 2.0
         clip_start = spike_time - half
         clip_end   = spike_time + half

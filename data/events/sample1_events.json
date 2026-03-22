@@ -1,25 +1,25 @@
 [
   {
     "center": 254.0,
-    "start": 246.5,
-    "end": 261.5,
+    "start": 245.0,
+    "end": 263.0,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,
     "goal": false
   },
   {
-    "center": 3416.7,
+    "center": 3418.2,
     "start": 3409.2,
-    "end": 3424.2,
+    "end": 3427.2,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,
     "goal": false
   },
   {
-    "center": 4343.7,
-    "start": 4336.2,
+    "center": 4342.2,
+    "start": 4333.2,
     "end": 4351.2,
     "event": "shot",
     "source": "ensemble",
@@ -27,9 +27,9 @@
     "goal": false
   },
   {
-    "center": 4836.4,
-    "start": 4828.9,
-    "end": 4843.9,
+    "center": 4835.8,
+    "start": 4826.8,
+    "end": 4844.8,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,
@@ -37,8 +37,8 @@
   },
   {
     "center": 5150.8,
-    "start": 5143.3,
-    "end": 5158.3,
+    "start": 5141.8,
+    "end": 5159.8,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,
@@ -46,8 +46,8 @@
   },
   {
     "center": 5686.0,
-    "start": 5675.0,
-    "end": 5693.0,
+    "start": 5670.0,
+    "end": 5694.0,
     "event": "goal",
     "source": "ocr",
     "confidence": 1.0,
@@ -55,8 +55,8 @@
   },
   {
     "center": 5686.0,
-    "start": 5675.0,
-    "end": 5693.0,
+    "start": 5670.0,
+    "end": 5694.0,
     "event": "goal",
     "source": "ocr",
     "confidence": 1.0,
@@ -82,8 +82,8 @@
   },
   {
     "center": 5922.4,
-    "start": 5911.4,
-    "end": 5929.4,
+    "start": 5906.4,
+    "end": 5930.4,
     "event": "goal",
     "source": "ocr",
     "confidence": 1.0,
@@ -91,17 +91,17 @@
   },
   {
     "center": 5922.4,
-    "start": 5911.4,
-    "end": 5929.4,
+    "start": 5906.4,
+    "end": 5930.4,
     "event": "goal",
     "source": "ocr",
     "confidence": 1.0,
     "goal": true
   },
   {
-    "center": 6023.5,
+    "center": 6025.0,
     "start": 6016.0,
-    "end": 6031.0,
+    "end": 6034.0,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,

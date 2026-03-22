@@ -1,0 +1,128 @@
+[
+  {
+    "center": 1350.0,
+    "start": 1334.0,
+    "end": 1358.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 1350.0,
+    "start": 1334.0,
+    "end": 1358.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 1707.2,
+    "start": 1691.2,
+    "end": 1715.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 1707.2,
+    "start": 1691.2,
+    "end": 1715.2,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 2233.8,
+    "start": 2224.8,
+    "end": 2242.8,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 2433.2,
+    "start": 2424.2,
+    "end": 2442.2,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 2461.4,
+    "start": 2452.4,
+    "end": 2470.4,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 3675.0,
+    "start": 3666.0,
+    "end": 3684.0,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 3789.2,
+    "start": 3782.4,
+    "end": 3796.0,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 4135.6,
+    "start": 4126.6,
+    "end": 4144.6,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
+    "center": 4496.0,
+    "start": 4480.0,
+    "end": 4504.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 4496.0,
+    "start": 4480.0,
+    "end": 4504.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 6386.0,
+    "start": 6370.0,
+    "end": 6394.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  },
+  {
+    "center": 6386.0,
+    "start": 6370.0,
+    "end": 6394.0,
+    "event": "goal",
+    "source": "ocr",
+    "confidence": 1.0,
+    "goal": true
+  }
+]
