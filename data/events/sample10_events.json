@@ -9,15 +9,6 @@
     "goal": true
   },
   {
-    "center": 2316.4,
-    "start": 2300.4,
-    "end": 2324.4,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
     "center": 3963.4,
     "start": 3954.4,
     "end": 3972.4,
@@ -36,15 +27,6 @@
     "goal": true
   },
   {
-    "center": 4028.0,
-    "start": 4012.0,
-    "end": 4036.0,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
     "center": 4402.200000000001,
     "start": 4394.8,
     "end": 4409.6,
@@ -52,15 +34,6 @@
     "source": "ensemble",
     "confidence": 0.897,
     "goal": false
-  },
-  {
-    "center": 4863.6,
-    "start": 4847.6,
-    "end": 4871.6,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
   },
   {
     "center": 4863.6,
@@ -97,15 +70,6 @@
     "source": "ensemble",
     "confidence": 0.958,
     "goal": false
-  },
-  {
-    "center": 5976.4,
-    "start": 5960.4,
-    "end": 5984.4,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
   },
   {
     "center": 5976.4,

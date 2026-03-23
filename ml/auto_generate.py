@@ -39,8 +39,8 @@ FFMPEG = "ffmpeg"
 # Clip padding: how many seconds either side of event center to include
 # This is separate from main.py's ±10s window —
 # these are shorter clips for labeling (faster to watch)
-CLIP_PAD_BEFORE = 5   # seconds before center
-CLIP_PAD_AFTER  = 5   # seconds after center
+CLIP_PAD_BEFORE = 9   # seconds before center (18s total max)
+CLIP_PAD_AFTER  = 9   # seconds after center
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ def append_label_row(clip_path, label, event_type):
 
 def process_video(video_path):
     video_name = Path(video_path).stem
-    events_json = os.path.join(EVENTS_DIR, f"{video_name}_events.json")
+    events_json = os.path.join(EVENTS_DIR, f"{video_name}_candidates.json")
 
     # Check events JSON exists
     if not os.path.exists(events_json):
@@ -117,6 +117,7 @@ def process_video(video_path):
     print(f"\n  Found {len(events)} events in {events_json}")
 
     existing_labels = load_existing_labels()
+    seen_this_run   = set()   # dedup within current run
     new_clips   = 0
     skipped     = 0
 
@@ -133,14 +134,17 @@ def process_video(video_path):
         clip_name = f"{video_name}_{source}_{event_type}_{minutes:02d}_{seconds:02d}.mp4"
         clip_path = os.path.join(CANDIDATES_DIR, clip_name)
 
-        # Skip if already labeled
-        if clip_path in existing_labels:
+        # Skip if already labeled or already cut in this run (duplicate)
+        # Skip if already labeled AND file exists on disk
+        if (clip_path in existing_labels or clip_path in seen_this_run) and os.path.exists(clip_path):
             skipped += 1
             continue
 
-        # Cut the clip
-        clip_start = max(0, center - CLIP_PAD_BEFORE)
-        clip_end   = center + CLIP_PAD_AFTER
+        # Use start/end from candidates JSON directly
+        # These are already spike-centered and boundary-clamped (10-18s)
+        # Fall back to pad-based calculation only if missing
+        clip_start = max(0, e.get("start", center - CLIP_PAD_BEFORE))
+        clip_end   = e.get("end", center + CLIP_PAD_AFTER)
 
         success = cut_clip(video_path, clip_start, clip_end, clip_path)
 
@@ -159,6 +163,7 @@ def process_video(video_path):
             tag        = "pending"
 
         append_label_row(clip_path, label, label_type)
+        seen_this_run.add(clip_path)
         new_clips += 1
 
         print(f"    [{tag:12s}] {clip_name}")
@@ -213,4 +218,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()  

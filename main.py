@@ -564,7 +564,10 @@ for e in events_ranked:
 # ------------------------------------------------
 
 goals_export  = sorted(goal_events, key=lambda x: x["center"])
-normals_export = sorted(events,     key=lambda x: x["center"])
+normals_export = sorted(
+    [e for e in events if not e.get("goal")],
+    key=lambda x: x["center"]
+)
 
 # Combine and sort chronologically
 export_events = sorted(goals_export + normals_export, key=lambda x: x["center"])
@@ -613,9 +616,9 @@ import json
 video_name  = os.path.splitext(os.path.basename(VIDEO_PATH))[0]
 events_dir  = "data/events"
 os.makedirs(events_dir, exist_ok=True)
-events_json = os.path.join(events_dir, f"{video_name}_events.json")
 
-# Save export_events only (goals + top shots) — not intro/ending
+# ── 1. Final events JSON (top 10 for highlight reel) ──────────────
+events_json  = os.path.join(events_dir, f"{video_name}_events.json")
 json_payload = []
 for e in export_events:
     json_payload.append({
@@ -627,11 +630,116 @@ for e in export_events:
         "confidence": e.get("confidence", 0.0),
         "goal":       e.get("goal", False),
     })
-
 with open(events_json, "w") as f:
     json.dump(json_payload, f, indent=2)
-
 print(f"\n[JSON] Events saved: {events_json}  ({len(json_payload)} events)")
+
+# ── 2. Candidates JSON (ALL events for ML training) ───────────────
+# Uses looser green threshold (0.35) to capture more training candidates
+# Clip duration: up to 18s centered on audio spike
+CAND_GREEN_MIN = 0.35
+CAND_MIN_SEG   = 5.0
+CAND_CLIP_MAX  = 18.0
+
+print("\nBuilding training candidates (green >= 0.35)...")
+
+cand_segments = []
+cseg_start    = None
+cseg_frames   = []
+
+for f in frames_data:
+    is_green = f.get("green_ratio", 0.0) >= CAND_GREEN_MIN
+    if is_green:
+        if cseg_start is None:
+            cseg_start  = f["time"]
+            cseg_frames = []
+        cseg_frames.append(f)
+    else:
+        if cseg_start is not None and cseg_frames:
+            cseg_end = cseg_frames[-1]["time"]
+            if cseg_end - cseg_start >= CAND_MIN_SEG:
+                cand_segments.append({
+                    "start":  cseg_start,
+                    "end":    cseg_end,
+                    "frames": cseg_frames
+                })
+        cseg_start  = None
+        cseg_frames = []
+
+if cseg_start is not None and cseg_frames:
+    cseg_end = cseg_frames[-1]["time"]
+    if cseg_end - cseg_start >= CAND_MIN_SEG:
+        cand_segments.append({
+            "start":  cseg_start,
+            "end":    cseg_end,
+            "frames": cseg_frames
+        })
+
+candidates = []
+
+# Add all OCR goals (auto-labeled as highlight)
+for e in goal_events:
+    candidates.append({
+        "center":     e["center"],
+        "start":      e["start"],
+        "end":        e["end"],
+        "event":      e.get("event", "goal"),
+        "source":     "ocr",
+        "confidence": 1.0,
+        "goal":       True,
+    })
+
+# Add one candidate per loose green segment (spike-centered, up to 18s)
+for seg in cand_segments:
+    seg_s   = seg["start"]
+    seg_e   = seg["end"]
+    seg_dur = seg_e - seg_s
+
+    best_frame = max(seg["frames"], key=lambda f: f["audio"])
+    spike_time = best_frame["time"]
+    peak_audio = best_frame["audio"]
+
+    if seg_dur <= CAND_CLIP_MAX:
+        clip_start = seg_s
+        clip_end   = seg_e
+    else:
+        half       = CAND_CLIP_MAX / 2.0
+        clip_start = spike_time - half
+        clip_end   = spike_time + half
+        if clip_start < seg_s:
+            clip_start = seg_s
+            clip_end   = min(seg_s + CAND_CLIP_MAX, seg_e)
+        if clip_end > seg_e:
+            clip_end   = seg_e
+            clip_start = max(seg_e - CAND_CLIP_MAX, seg_s)
+
+    center = (clip_start + clip_end) / 2.0
+
+    # Skip if overlaps a goal clip window
+    overlaps = any(
+        clip_start < (g["center"] + 8) and clip_end > (g["center"] - 16)
+        for g in goal_events
+    )
+    if overlaps:
+        continue
+
+    candidates.append({
+        "center":     center,
+        "start":      clip_start,
+        "end":        clip_end,
+        "event":      "unknown",
+        "source":     "ensemble",
+        "confidence": round(min(peak_audio / 0.1, 1.0), 3),
+        "goal":       False,
+    })
+
+candidates_json = os.path.join(events_dir, f"{video_name}_candidates.json")
+with open(candidates_json, "w") as f:
+    json.dump(candidates, f, indent=2)
+
+print(f"[JSON] Candidates saved: {candidates_json}  ({len(candidates)} candidates)")
+print(f"       {sum(1 for c in candidates if c['goal'])} goals (auto-labeled)")
+print(f"       {sum(1 for c in candidates if not c['goal'])} normal (pending label)")
 
 
 # ------------------------------------------------

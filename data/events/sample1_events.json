@@ -54,15 +54,6 @@
     "goal": true
   },
   {
-    "center": 5686.0,
-    "start": 5670.0,
-    "end": 5694.0,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
     "center": 5774.0,
     "start": 5767.6,
     "end": 5780.4,
@@ -79,15 +70,6 @@
     "source": "ensemble",
     "confidence": 1.0,
     "goal": false
-  },
-  {
-    "center": 5922.4,
-    "start": 5906.4,
-    "end": 5930.4,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
   },
   {
     "center": 5922.4,

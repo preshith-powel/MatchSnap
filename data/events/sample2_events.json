@@ -18,24 +18,6 @@
     "goal": true
   },
   {
-    "center": 958.4,
-    "start": 942.4,
-    "end": 966.4,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
-    "center": 1280.4,
-    "start": 1264.4,
-    "end": 1288.4,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
     "center": 1280.4,
     "start": 1264.4,
     "end": 1288.4,
@@ -88,15 +70,6 @@
     "source": "ensemble",
     "confidence": 1.0,
     "goal": false
-  },
-  {
-    "center": 4305.6,
-    "start": 4289.6,
-    "end": 4313.6,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
   },
   {
     "center": 4305.6,
