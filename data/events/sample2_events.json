@@ -36,6 +36,15 @@
     "goal": false
   },
   {
+    "center": 2124.8,
+    "start": 2115.8,
+    "end": 2133.8,
+    "event": "shot",
+    "source": "ensemble",
+    "confidence": 1.0,
+    "goal": false
+  },
+  {
     "center": 2330.2,
     "start": 2321.2,
     "end": 2339.2,
@@ -72,18 +81,9 @@
     "goal": false
   },
   {
-    "center": 4305.6,
-    "start": 4289.6,
-    "end": 4313.6,
-    "event": "goal",
-    "source": "ocr",
-    "confidence": 1.0,
-    "goal": true
-  },
-  {
-    "center": 4585.0,
-    "start": 4576.0,
-    "end": 4594.0,
+    "center": 3637.2,
+    "start": 3628.2,
+    "end": 3646.2,
     "event": "shot",
     "source": "ensemble",
     "confidence": 1.0,

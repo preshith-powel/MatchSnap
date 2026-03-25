@@ -17,27 +17,25 @@ st.set_page_config(
 )
 
 
-# ── Asset loading ────────────────────────────────────────────────────
-def img_to_b64(path, mime="image/png"):
-    try:
-        with open(path, "rb") as f:
-            data = base64.b64encode(f.read()).decode()
-        return f"data:{mime};base64,{data}"
-    except Exception:
-        return ""
+# ── Minimal UI Mode (no heavy images/gradients) ────────────────────
 
-COVER_SRC = img_to_b64(os.path.join("assets", "cover_image.png"), "image/png")
-hero_img  = f'<img src="{COVER_SRC}" alt="stadium"/>' if COVER_SRC else ""
 
 
 # ── CSS ──────────────────────────────────────────────────────────────
-st.markdown(f"""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+st.markdown("""
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap">
+""", unsafe_allow_html=True)
 
-/* Teal gradient body */
+@st.cache_data
+def _get_css():
+    return """
+<style>
+
+/* Solid teal body (no background gradient/image to reduce lag) */
 .stApp {{
-    background: linear-gradient(160deg, #0D9EA8 0%, #0B7EA8 35%, #0A6090 70%, #084878 100%);
+    background-color: #0A6090;
     min-height: 100vh;
     font-family: 'DM Sans', sans-serif;
 }}
@@ -48,28 +46,22 @@ st.markdown(f"""
 .block-container {{ padding: 0 !important; margin-top: 0 !important; max-width: 100% !important; }}
 section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
 
-/* Hero strip */
+/* Hero strip (no background image) */
 .hero-wrap {{
-    position: relative; width: 100%; height: 300px;
-    overflow: hidden; display: flex; align-items: center;
-    justify-content: center; flex-direction: column;
-}}
-.hero-wrap img {{
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: center 30%; filter: brightness(0.45);
+    position: relative; width: 100%; height: 200px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
 }}
 .hero-content {{
-    position: relative; z-index: 2; text-align: center;
-    padding: 1.5rem 1rem; display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 1.5rem 1rem; display: flex; flex-direction: column; align-items: center;
 }}
 .hero-title {{
-    font-family: 'Bebas Neue', sans-serif; font-size: 10rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 8rem;
     font-weight: 900; color: #fff; letter-spacing: 0.04em;
-    line-height: 1; margin: 0; text-shadow: 0 2px 20px rgba(0,0,0,0.7);
+    line-height: 1; margin: 0; text-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }}
 .hero-sub {{
-    font-family: 'DM Sans', sans-serif; font-size: 1.05rem; font-weight: 600;
-    color: rgba(255,255,255,0.88); letter-spacing: 0.22em;
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    color: rgba(255,255,255,0.88); letter-spacing: 0.15em;
     text-transform: uppercase; margin-top: 0.6rem; width: 100%; text-align: center;
 }}
 
@@ -239,13 +231,14 @@ section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
 }}
 @keyframes mspin {{ to {{ transform: rotate(360deg); }} }}
 </style>
-""", unsafe_allow_html=True)
+"""
+
+st.markdown(_get_css(), unsafe_allow_html=True)
 
 
 # ── Hero ─────────────────────────────────────────────────────────────
-st.markdown(f"""
+st.markdown("""
 <div class="hero-wrap">
-    {hero_img}
     <div class="hero-content">
         <h1 class="hero-title">MATCHSNAP</h1>
         <p class="hero-sub">Automatically extract the best moments from any football match</p>
@@ -262,14 +255,20 @@ def log(msg):
     st.session_state.setdefault("event_log", []).append(msg)
 
 
+# Thread-safe cancel event — avoids st.session_state access from background thread
+_cancel_event = threading.Event()
+_proc_holder   = {"proc": None}   # plain dict, safe to write from thread
+
 def kill_pipeline():
     """Kill the running main.py subprocess if alive."""
-    proc = st.session_state.get("_pipeline_proc")
+    _cancel_event.set()
+    proc = _proc_holder.get("proc")
     if proc:
         try:
             proc.kill()
         except Exception:
             pass
+    _proc_holder["proc"] = None
     st.session_state.pop("_pipeline_proc",    None)
     st.session_state.pop("_pipeline_cancel",  None)
 
@@ -304,15 +303,15 @@ def run_pipeline_threaded(video_path, audio_path, pq):
             bufsize=1,
             **extra
         )
-        # Store handle so Stop button can kill it
-        st.session_state["_pipeline_proc"] = process
+        # Store handle so Stop button can kill it (thread-safe plain dict)
+        _proc_holder["proc"] = process
 
         eta, status = "--:--", "Analysing video..."
 
         for line in process.stdout:
 
-            # ── Cancel check ──────────────────────────────────────
-            if st.session_state.get("_pipeline_cancel"):
+            # ── Cancel check (thread-safe Event) ──────────────────
+            if _cancel_event.is_set():
                 process.kill()
                 pq.put(("cancelled", {}))
                 return
@@ -367,8 +366,8 @@ def run_pipeline_threaded(video_path, audio_path, pq):
         pq.put(("error", str(e)))
 
     finally:
-        st.session_state.pop("_pipeline_proc",   None)
-        st.session_state.pop("_pipeline_cancel", None)
+        _proc_holder["proc"] = None
+        _cancel_event.clear()
 
 
 def _progress_card_html(pct, frame, total, elapsed, eta, status):
@@ -437,7 +436,7 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
     video_name = Path(video_path).stem
     st.session_state.setdefault(ready_key, False)
 
-    st.markdown('<div class="section-label">3 · Generate Highlights</div>',
+    st.markdown('<div class="section-label">Generate Highlights</strong></div>',
                 unsafe_allow_html=True)
     st.markdown('<div class="snap-card">', unsafe_allow_html=True)
     st.markdown(
@@ -456,7 +455,8 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
     elif not st.session_state[ready_key]:
         if st.button("⚡ Generate Highlights", key=f"{state_prefix}_gen_btn"):
 
-            # Reset cancel flag from any previous run
+            # Reset cancel event from any previous run
+            _cancel_event.clear()
             st.session_state.pop("_pipeline_cancel", None)
 
             pq      = queue.Queue()
@@ -475,6 +475,16 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
                 _progress_card_html(0.0, None, None, None, None, "Starting pipeline..."),
                 unsafe_allow_html=True
             )
+
+            # ── Render Stop button ONCE (prevents DuplicateWidgetID) ──
+            def force_stop():
+                _cancel_event.set()
+                kill_pipeline()
+
+            with stop_ph.container():
+                st.markdown('<div class="stop-btn">', unsafe_allow_html=True)
+                st.button("⏹ Stop Pipeline", key=f"{state_prefix}_stop_btn", on_click=force_stop)
+                st.markdown('</div>', unsafe_allow_html=True)
 
             # ── Throttled render loop ─────────────────────────────
             # Drains ALL queued messages each tick, keeps only the
@@ -562,21 +572,6 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
                         ),
                         unsafe_allow_html=True
                     )
-
-                    # ── Stop button — re-rendered alongside card ──
-                    with stop_ph.container():
-                        st.markdown('<div class="stop-btn">', unsafe_allow_html=True)
-                        if st.button("⏹ Stop Pipeline",
-                                     key=f"{state_prefix}_stop_{int(now)}"):
-                            st.session_state["_pipeline_cancel"] = True
-                            kill_pipeline()
-                            stop_ph.empty()
-                            card_ph.empty()
-                            st.warning("⚠️ Pipeline stopped.")
-                            log("Pipeline stopped by user")
-                            finished = True
-                        st.markdown('</div>', unsafe_allow_html=True)
-
                     last_render = now
 
                 # ── Thread died without sending done/error ────────
@@ -596,7 +591,7 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
     # ── Final reel download ───────────────────────────────────────────
     if st.session_state[ready_key]:
         final_path = os.path.join("outputs", f"{video_name}_final_highlights.mp4")
-        st.markdown('<div class="section-label">4 · Final Highlight Reel</div>',
+        st.markdown('<div class="section-label">Final Highlight Reel</strong></div>',
                     unsafe_allow_html=True)
         st.markdown('<div class="preview-card">', unsafe_allow_html=True)
         if os.path.exists(final_path):
@@ -616,7 +611,7 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
 
 
 # ── UPLOAD TAB ───────────────────────────────────────────────────────
-st.markdown('<div class="section-label">1 · Video Input</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-label">Video Input</strong></div>', unsafe_allow_html=True)
 tab1, tab2 = st.tabs(["📁  Upload a Video", "🔗  Download via Link"])
 
 with tab1:
@@ -646,7 +641,7 @@ with tab1:
         log(f"Video uploaded: {video_file.name}")
 
         # Video preview
-        st.markdown('<div class="section-label">Video Preview</div>',
+        st.markdown('<div class="section-label">Video Preview</strong></div>',
                     unsafe_allow_html=True)
         st.markdown('<div class="preview-card">', unsafe_allow_html=True)
         _c1, _c2, _c3 = st.columns([1, 2, 1])
@@ -681,7 +676,7 @@ with tab1:
         )
 
     else:
-        st.markdown('<div class="section-label">Generate Highlights</div>',
+        st.markdown('<div class="section-label">Generate Highlights</strong></div>',
                     unsafe_allow_html=True)
         st.markdown('<div class="snap-card">', unsafe_allow_html=True)
         st.markdown(
@@ -822,7 +817,7 @@ with tab2:
 
     if st.session_state['dl_complete']:
         dl_path = st.session_state['dl_video_path']
-        st.markdown('<div class="section-label">2 · Downloaded Video</div>',
+        st.markdown('<div class="section-label">Downloaded Video</strong></div>',
                     unsafe_allow_html=True)
         st.markdown('<div class="preview-card">', unsafe_allow_html=True)
         _d1, _d2, _d3 = st.columns([1, 2, 1])
@@ -863,7 +858,7 @@ with tab2:
         dl_audio = os.path.splitext(dl_path)[0] + ".wav"
         render_pipeline_runner(dl_path, dl_audio, state_prefix="download")
     elif not st.session_state['dl_complete']:
-        st.markdown('<div class="section-label">3 · Generate Highlights</div>',
+        st.markdown('<div class="section-label">Generate Highlights</strong></div>',
                     unsafe_allow_html=True)
         st.markdown('<div class="snap-card">', unsafe_allow_html=True)
         st.markdown(
@@ -882,7 +877,7 @@ with tab2:
 # ── Event Log ─────────────────────────────────────────────────────────
 if "event_log" in st.session_state and st.session_state["event_log"]:
     st.markdown('<div class="snap-divider"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-label">Event Log</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-label">Event Log</strong></div>', unsafe_allow_html=True)
     st.markdown('<div class="snap-card">', unsafe_allow_html=True)
     for msg in reversed(st.session_state["event_log"][-12:]):
         st.markdown(f'<div class="log-item">→ {msg}</div>', unsafe_allow_html=True)
