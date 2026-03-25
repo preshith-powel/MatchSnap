@@ -26,7 +26,8 @@ MODEL_PATH      = "refinement_model.pkl"
 FEATURE_COLS = [
     "motion_mean", "motion_max", "motion_std",
     "spike_count", "rms", "mel_score",
-    "audio_rise", "motion_peak_ratio", "high_motion_frac", "audio_variance"
+    "audio_rise", "motion_peak_ratio", "high_motion_frac", "audio_variance",
+    "goalpost_frame_ratio"
 ]
 
 
