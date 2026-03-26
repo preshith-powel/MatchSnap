@@ -26,16 +26,16 @@ import numpy as np
 # Leave empty list [] if you don't know the goals for that match
 
 GROUND_TRUTH = {
-    "sample1":  [],   # e.g. [1425, 3720, 5500]
+    "sample1": [5686, 5922],
     "sample2":  [],
-    "sample3":  [],
+    "sample3": [1931, 3635, 3783, 4413, 4992, 5616],
     "sample4":  [],
-    "sample5":  [],
-    "sample6":  [],
-    "sample7":  [],
-    "sample8":  [],
-    "sample9":  [],
-    "sample10": [],
+    "sample5": [1349, 1707, 4495, 6386],
+    "sample6": [281, 707, 1745, 6176],
+    "sample7": [788, 942, 2767, 4170],
+    "sample8": [956, 1413, 5990],
+    "sample9": [2079, 2838, 4036],
+    "sample10": [2316, 4028, 4863, 5976],
 }
 
 EVENTS_DIR   = "data/events"
