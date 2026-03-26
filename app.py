@@ -1,5 +1,6 @@
 import re
 import streamlit as st
+import streamlit.components.v1 as components
 import os
 import subprocess
 import threading
@@ -8,6 +9,11 @@ import time
 import json
 import base64
 from pathlib import Path
+
+# Absolute path to the project root (where app.py lives)
+BASE_DIR = Path(__file__).parent.resolve()
+YTDLP_EXE = str(BASE_DIR / "yt-dlp.exe")
+COOKIES_FILE = str(BASE_DIR / "cookies.txt")
 
 
 st.set_page_config(
@@ -28,23 +34,35 @@ st.markdown("""
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap">
 """, unsafe_allow_html=True)
 
-@st.cache_data
 def _get_css():
     return """
 <style>
 
 /* Solid teal body (no background gradient/image to reduce lag) */
 .stApp {{
-    background-color: #0A6090;
+    background-color: #000000;
     min-height: 100vh;
     font-family: 'DM Sans', sans-serif;
 }}
 #MainMenu, footer, header {{ visibility: hidden; }}
-[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {{
-    display: none !important; height: 0 !important;
+[data-testid="stHeader"], [data-testid="stDecoration"],
+[data-testid="stToolbar"], [data-testid="stAppViewBlockContainer"] > div:first-child {{
+    display: none !important; height: 0 !important; min-height: 0 !important;
 }}
 .block-container {{ padding: 0 !important; margin-top: 0 !important; max-width: 100% !important; }}
 section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
+/* Remove Streamlit's default top app padding */
+.stApp > header {{ display: none !important; }}
+.appview-container .main .block-container {{ padding-top: 0 !important; }}
+/* Collapse the hidden iframe Streamlit adds around components.html() */
+[data-testid="stCustomComponentV1"], iframe[height="0"] {{
+    height: 0 !important; min-height: 0 !important;
+    margin: 0 !important; padding: 0 !important;
+    border: none !important; display: block !important;
+}}
+[data-testid="stCustomComponentV1"] > div {{
+    height: 0 !important; margin: 0 !important; padding: 0 !important;
+}}
 
 /* Hero strip (no background image) */
 .hero-wrap {{
@@ -68,22 +86,44 @@ section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
 /* Content container — 50% centered */
 .main-body {{ max-width: 50vw; margin: 0 auto; padding: 2.2rem 1.5rem 4rem; }}
 
-/* Pill tabs */
-.stTabs [data-baseweb="tab-list"] {{
-    display: flex; gap: 0; background: transparent !important;
-    border: 2.5px solid #fff !important; border-radius: 50px !important;
-    padding: 0 !important; width: fit-content; margin: 0 auto 2rem; overflow: hidden;
+/* Pill tabs — black/red */
+[data-testid="stTabs"] [role="tablist"] {{
+    background: #111111 !important;
+    border: 2px solid #E01B24 !important;
+    border-radius: 50px !important;
+    padding: 4px !important;
+    width: fit-content !important;
+    margin: 0 auto 2rem auto !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
 }}
-.stTabs [data-baseweb="tab"] {{
-    font-family: 'DM Sans', sans-serif !important; font-weight: 700 !important;
-    font-size: 0.82rem !important; letter-spacing: 0.14em !important;
-    text-transform: uppercase !important; color: #fff !important;
-    background: transparent !important; border-radius: 0 !important;
-    padding: 0.65rem 1.8rem !important; border: none !important; outline: none !important;
-    transition: background 0.2s ease !important;
+[data-testid="stTabs"] [role="tab"] {{
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase !important;
+    color: rgba(255,255,255,0.5) !important;
+    background: transparent !important;
+    border-radius: 50px !important;
+    padding: 0.55rem 1.8rem !important;
+    border: none !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
 }}
-.stTabs [aria-selected="true"] {{ background: #fff !important; color: #086fa3 !important; border-radius: 0 !important; }}
-.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none !important; }}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {{
+    background: #E01B24 !important;
+    color: #ffffff !important;
+    border-radius: 50px !important;
+    box-shadow: 0 2px 12px rgba(224,27,36,0.5) !important;
+}}
+[data-testid="stTabs"] [role="tab"]:hover {{
+    color: #ffffff !important;
+    background: rgba(224,27,36,0.25) !important;
+}}
+[data-baseweb="tab-highlight"],
+[data-baseweb="tab-border"] {{ display: none !important; }}
 
 /* File uploader */
 [data-testid="stFileUploader"] {{
@@ -136,17 +176,17 @@ section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
 
 /* Generate Highlights button */
 .stButton > button {{
-    background: #1046A8 !important; color: #fff !important;
+    background: #E01B24 !important; color: #fff !important;
     font-family: 'DM Sans', sans-serif !important; font-weight: 800 !important;
     font-size: 0.92rem !important; letter-spacing: 0.16em !important;
     text-transform: uppercase !important; border: none !important;
     border-radius: 50px !important; padding: 0.85rem 3rem !important;
-    box-shadow: 0 4px 20px rgba(16,70,168,0.45) !important;
+    box-shadow: 0 4px 20px rgba(224,27,36,0.45) !important;
     transition: all 0.2s ease !important; display: block; margin: 1.6rem auto !important;
 }}
 .stButton > button:hover {{
-    background: #0D38C8 !important; transform: translateY(-2px) !important;
-    box-shadow: 0 8px 28px rgba(16,70,168,0.55) !important;
+    background: #C0151D !important; transform: translateY(-2px) !important;
+    box-shadow: 0 8px 28px rgba(224,27,36,0.55) !important;
 }}
 .stButton > button:disabled {{
     background: rgba(255,255,255,0.2) !important; color: rgba(255,255,255,0.4) !important;
@@ -235,14 +275,155 @@ section[data-testid="stMain"] > div:first-child {{ padding-top: 0 !important; }}
 
 st.markdown(_get_css(), unsafe_allow_html=True)
 
+# ── CSS Fix: _get_css() uses {{ }} (regular string, not f-string) which
+#    outputs literal {{ in HTML — invalid CSS the browser ignores entirely.
+#    This block uses proper { } and overrides the broken rules. ──────────
+st.markdown("""
+<style>
+/* Button — red, centered */
+.stButton > button {
+    background: #E01B24 !important;
+    color: #fff !important;
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 0.92rem !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase !important;
+    border: none !important;
+    border-radius: 50px !important;
+    padding: 0.85rem 3rem !important;
+    box-shadow: 0 4px 20px rgba(224,27,36,0.45) !important;
+    transition: all 0.2s ease !important;
+}
+.stButton > button:hover {
+    background: #C0151D !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 28px rgba(224,27,36,0.55) !important;
+}
+.stButton > button:disabled {
+    background: rgba(255,255,255,0.2) !important;
+    color: rgba(255,255,255,0.4) !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+/* Center the button wrapper */
+.stButton {
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+    margin: 1.2rem 0 !important;
+}
+/* Stop button */
+.stop-btn > button {
+    background: #C0392B !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 50px !important;
+    padding: 0.55rem 2rem !important;
+    font-weight: 700 !important;
+}
+.stop-btn > button:hover {
+    background: #E74C3C !important;
+}
+/* App background */
+.stApp {
+    background-color: #000000 !important;
+    min-height: 100vh !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+/* Upload complete — remove blue background */
+.stSuccess, [data-testid="stNotification"], div[class*="stAlert"] {
+    background: rgba(255,255,255,0.08) !important;
+    border: 1px solid rgba(255,255,255,0.2) !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+}
+/* Download button */
+.stDownloadButton > button {
+    background: transparent !important;
+    color: #fff !important;
+    border: 2px solid #fff !important;
+    border-radius: 50px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+}
+.stDownloadButton > button:hover {
+    background: rgba(255,255,255,0.15) !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# ── JavaScript tab pill override (beats Streamlit emotion-css) ────────
+# st.markdown <script> tags don't execute (React strips them).
+# components.html() runs in a real iframe — window.parent.document reaches the main page.
+components.html("""
+<script>
+(function() {
+    var RED  = '#E01B24';
+    var DARK = '#111111';
+    var doc  = window.parent.document;
+
+    function applyTabPills() {
+        var tl = doc.querySelector('[role="tablist"]');
+        if (!tl) { setTimeout(applyTabPills, 150); return; }
+
+        /* ── Tab list container ── */
+        tl.style.setProperty('background',    DARK,               'important');
+        tl.style.setProperty('border',        '2px solid '+RED,   'important');
+        tl.style.setProperty('border-radius', '50px',             'important');
+        tl.style.setProperty('padding',       '4px',              'important');
+        tl.style.setProperty('width',         'fit-content',      'important');
+        tl.style.setProperty('margin',        '0 auto 2rem auto', 'important');
+        tl.style.setProperty('display',       'flex',             'important');
+        tl.style.setProperty('overflow',      'hidden',           'important');
+        tl.style.setProperty('gap',           '0',                'important');
+
+        /* ── Individual tab buttons ── */
+        tl.querySelectorAll('[role="tab"]').forEach(function(tab) {
+            var active = tab.getAttribute('aria-selected') === 'true';
+            tab.style.setProperty('border-radius',  '50px',                                        'important');
+            tab.style.setProperty('padding',        '0.55rem 1.8rem',                              'important');
+            tab.style.setProperty('border',         'none',                                        'important');
+            tab.style.setProperty('outline',        'none',                                        'important');
+            tab.style.setProperty('font-weight',    '700',                                         'important');
+            tab.style.setProperty('font-size',      '0.78rem',                                     'important');
+            tab.style.setProperty('letter-spacing', '0.16em',                                      'important');
+            tab.style.setProperty('text-transform', 'uppercase',                                   'important');
+            tab.style.setProperty('transition',     'all 0.2s ease',                               'important');
+            tab.style.setProperty('background',     active ? RED : 'transparent',                  'important');
+            tab.style.setProperty('color',          active ? '#fff' : 'rgba(255,255,255,0.5)',     'important');
+            tab.style.setProperty('box-shadow',     active ? '0 2px 12px rgba(224,27,36,0.5)':'none','important');
+        });
+
+        /* ── Hide the underline indicator bar ── */
+        doc.querySelectorAll('[data-baseweb="tab-highlight"],[data-baseweb="tab-border"]')
+            .forEach(function(el){ el.style.setProperty('display','none','important'); });
+    }
+
+    applyTabPills();
+
+    /* Re-apply on any DOM change (Streamlit rerenders) */
+    new MutationObserver(applyTabPills).observe(doc.body, {
+        childList: true, subtree: true, attributeFilter: ['aria-selected']
+    });
+
+    /* Re-apply after a tab click (active state switch) */
+    doc.addEventListener('click', function(e) {
+        var t = e.target.closest('[role="tab"]');
+        if (t) { setTimeout(applyTabPills, 60); setTimeout(applyTabPills, 300); }
+    });
+})();
+</script>
+""", height=0)
+
 
 # ── Hero ─────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="hero-wrap">
-    <div class="hero-content">
-        <h1 class="hero-title">MATCHSNAP</h1>
-        <p class="hero-sub">Automatically extract the best moments from any football match</p>
-    </div>
+<div style="width:100%;padding:0 0 1rem 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;">
+    <h1 style="font-family:'Bebas Neue',sans-serif;font-size:10rem;font-weight:900;color:#ffffff;letter-spacing:0.04em;line-height:1;margin:0 auto;text-align:center;width:100%;text-shadow:0 4px 12px rgba(0,0,0,0.3);">MATCHSNAP</h1>
+    <p style="font-family:'DM Sans',sans-serif;font-size:1.25rem;font-weight:600;color:rgba(255,255,255,0.88);letter-spacing:0.18em;text-transform:uppercase;margin:0.5rem auto 0 auto;text-align:center;width:100%;">Automatically extract the best moments from any football match</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -387,7 +568,7 @@ def _progress_card_html(pct, frame, total, elapsed, eta, status):
   <div style="display:flex;flex-direction:column;align-items:center;gap:0.25rem;">
     <svg width="140" height="140" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="{R}" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="10"/>
-      <circle cx="60" cy="60" r="{R}" fill="none" stroke="#0DD3D9" stroke-width="10"
+      <circle cx="60" cy="60" r="{R}" fill="none" stroke="#E01B24" stroke-width="10"
               stroke-linecap="round" stroke-dasharray="{CIRC:.1f}" stroke-dashoffset="{fill:.1f}"
               transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 0.5s ease;"/>
       <text x="60" y="55" text-anchor="middle" font-family="Bebas Neue,sans-serif"
@@ -414,7 +595,7 @@ def _progress_card_html(pct, frame, total, elapsed, eta, status):
     <div style="text-align:center;">
       <div style="font-size:0.65rem;color:rgba(255,255,255,0.5);
            letter-spacing:0.15em;text-transform:uppercase;">ETA</div>
-      <div style="font-size:0.9rem;font-weight:700;color:#0DD3D9;
+      <div style="font-size:0.9rem;font-weight:700;color:#E01B24;
            margin-top:0.25rem;">{eta_str}</div>
     </div>
   </div>
@@ -422,7 +603,7 @@ def _progress_card_html(pct, frame, total, elapsed, eta, status):
     <div style="background:rgba(255,255,255,0.06);border-radius:50px;
          height:6px;overflow:hidden;">
       <div style="width:{safe:.1f}%;height:100%;
-           background:linear-gradient(90deg,#0DD3D9,#0097A6);
+           background:linear-gradient(90deg,#E01B24,#A01018);
            border-radius:50px;transition:width 0.5s ease;"></div>
     </div>
     <div style="text-align:center;margin-top:0.45rem;font-size:0.78rem;
@@ -453,7 +634,7 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
         )
 
     elif not st.session_state[ready_key]:
-        if st.button("⚡ Generate Highlights", key=f"{state_prefix}_gen_btn"):
+        if st.button("Generate Highlights", key=f"{state_prefix}_gen_btn"):
 
             # Reset cancel event from any previous run
             _cancel_event.clear()
@@ -611,8 +792,7 @@ def render_pipeline_runner(video_path, audio_path, state_prefix, video_ready=Tru
 
 
 # ── UPLOAD TAB ───────────────────────────────────────────────────────
-st.markdown('<div class="section-label">Video Input</strong></div>', unsafe_allow_html=True)
-tab1, tab2 = st.tabs(["📁  Upload a Video", "🔗  Download via Link"])
+tab1, tab2 = st.tabs(["📁  UPLOAD A VIDEO", "🔗  DOWNLOAD VIA LINK"])
 
 with tab1:
     video_file = st.file_uploader(
@@ -637,7 +817,7 @@ with tab1:
                 written += len(chunk)
                 pct = min(int(written / file_size * 100), 100)
                 save_bar.progress(pct, text=f"Uploading...  {pct}%")
-        save_bar.progress(100, text="✅  Upload complete!")
+        save_bar.empty()  # hide progress bar after upload — success shown in preview card below
         log(f"Video uploaded: {video_file.name}")
 
         # Video preview
@@ -655,6 +835,7 @@ with tab1:
         st.markdown('</div>', unsafe_allow_html=True)
 
         # Audio extraction
+        video_path_up = os.path.abspath(video_path_up)
         audio_path_up = os.path.splitext(video_path_up)[0] + ".wav"
         if not os.path.exists(audio_path_up):
             with st.spinner("Extracting audio track..."):
@@ -676,20 +857,7 @@ with tab1:
         )
 
     else:
-        st.markdown('<div class="section-label">Generate Highlights</strong></div>',
-                    unsafe_allow_html=True)
-        st.markdown('<div class="snap-card">', unsafe_allow_html=True)
-        st.markdown(
-            "Pipeline scans the full match, detects goals via OCR, "
-            "extracts highlight segments, and produces your final reel."
-        )
-        st.markdown(
-            '<div class="locked-notice">'
-            '🔒 Upload your video above to unlock highlight generation.'
-            '</div>',
-            unsafe_allow_html=True
-        )
-        st.markdown('</div>', unsafe_allow_html=True)
+        pass
 
 
 # ── DOWNLOAD TAB ─────────────────────────────────────────────────────
@@ -701,19 +869,36 @@ with tab2:
     )
 
     def clean_youtube_url(url):
+        import re as _re
+        # Strip surrounding whitespace, underscores, asterisks, angle brackets etc.
+        url = url.strip().strip('_*<>"\' ')
+        # Extract the first valid http/https URL from the string
+        match = _re.search(r'https?://[^\s\'"<>_]+', url)
+        if match:
+            url = match.group(0)
+        # Remove tracking params but keep v= and list= etc.
         if "youtube.com" in url or "youtu.be" in url:
-            return url.split("?")[0]
+            url = url.split("&")[0]  # strip extra params after &
         return url
 
     cleaned_url = clean_youtube_url(video_url_raw) if video_url_raw else None
     quality     = None
 
+    # Show the cleaned URL so user can verify it looks right
+    if cleaned_url:
+        st.caption(f"🔗 Using: `{cleaned_url}`")
+
     if cleaned_url:
         with st.spinner("Fetching available qualities..."):
             try:
                 result = subprocess.run(
-                    ["yt-dlp", "-F", cleaned_url, "--print-json"],
-                    capture_output=True, text=True, check=True
+                    [YTDLP_EXE, "--dump-json", "--no-playlist",
+                     "--cookies", COOKIES_FILE,
+                     "--js-runtimes", r"bun:C:\Users\91773\.bun\bin\bun.exe",
+                     "--extractor-args", "youtube:player_client=tv",
+                     cleaned_url],
+                    capture_output=True, text=True, check=True,
+                    cwd=str(BASE_DIR)
                 )
                 info       = json.loads(result.stdout.strip().split('\n')[-1])
                 mp4_formats = [
@@ -721,16 +906,20 @@ with tab2:
                     if f.get("ext") == "mp4" and f.get("vcodec") != "none"
                 ]
 
+                seen_res = {}
+                for f in mp4_formats:
+                    res = f.get('format_note') or f.get('resolution') or 'unknown'
+                    if res not in seen_res:
+                        seen_res[res] = f
+                    elif 'avc1' in (f.get('vcodec') or '') and 'avc1' not in (seen_res[res].get('vcodec') or ''):
+                        seen_res[res] = f  # upgrade to avc1 if available
+
+                mp4_formats = list(seen_res.values())
+
                 def label_for_format(f):
-                    res    = f.get('format_note') or f.get('resolution') or ''
-                    fps    = f.get('fps')
-                    vcodec = f.get('vcodec')
-                    acodec = f.get('acodec')
-                    typ    = 'audio+video' if acodec != 'none' else 'video-only'
-                    return (
-                        f"{res} ({typ}, {vcodec or ''}"
-                        f"{', ' + str(fps) + 'fps' if fps else ''})"
-                    ).strip(', ')
+                    res = f.get('format_note') or f.get('resolution') or ''
+                    fps = f.get('fps')
+                    return f"{res}{', ' + str(fps) + 'fps' if fps else ''}"
 
                 quality_options = [label_for_format(f) for f in mp4_formats]
                 format_id_map   = {label_for_format(f): f['format_id'] for f in mp4_formats}
@@ -741,6 +930,9 @@ with tab2:
                     )
                 else:
                     st.warning("No suitable MP4 formats found.")
+            except subprocess.CalledProcessError as e:
+                err = e.stderr.strip() if e.stderr else str(e)
+                st.warning(f"Could not fetch formats.\n\nyt-dlp error: {err[-600:]}")
             except Exception as e:
                 st.warning(f"Could not fetch formats: {e}")
 
@@ -750,25 +942,44 @@ with tab2:
     st.session_state.setdefault('dl_proceed',    False)
     st.session_state.setdefault('dl_audio_done', False)
 
+    if st.session_state['dl_complete']:
+        if st.button("🔄 Reset / Download Another Video", key="dl_reset_btn"):
+            for k in ['dl_complete', 'dl_proceed', 'dl_audio_done']:
+                st.session_state[k] = False
+            for k in ['dl_video_path', 'dl_video_name']:
+                st.session_state[k] = None
+            st.rerun()
+
     if cleaned_url and quality and not st.session_state['dl_complete']:
         if st.button("⬇ Download Video", key="dl_btn"):
             log(f"Starting download: {cleaned_url} [{quality}]")
+            st.session_state['_dl_start_time'] = time.time()
             pq      = queue.Queue()
             dl_bar  = st.progress(0, text="Downloading...  0%")
             err_ph  = st.empty()
 
+            raw_dir = os.path.join("data", "raw_videos")
+            os.makedirs(raw_dir, exist_ok=True)
+
             def run_yt_dlp():
                 try:
                     fmt     = format_id_map[quality]
-                    outtmpl = os.path.join("data", "raw_videos", "%(title)s.%(ext)s")
+                    outtmpl = str(BASE_DIR / "data" / "raw_videos" / "%(title)s.%(ext)s")
                     cmd     = [
-                        "yt-dlp", "-f", fmt, "-o", outtmpl, cleaned_url,
+                        YTDLP_EXE, "-f", f"{fmt}+bestaudio/best", "-o", outtmpl,
+                        "--ffmpeg-location", r"C:\ffmpeg\bin",
+                        "--cookies", COOKIES_FILE,
+                        "--js-runtimes", r"bun:C:\Users\91773\.bun\bin\bun.exe",
+                        "--extractor-args", "youtube:player_client=tv",
+                        "--keep-video",   # keep both streams separate; we merge ourselves
+                        cleaned_url,
                         "--progress-template",
                         "%(progress._percent_str)s|%(progress._eta_str)s"
                     ]
                     proc = subprocess.Popen(
                         cmd, stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT, text=True, bufsize=1
+                        stderr=subprocess.STDOUT, text=True, bufsize=1,
+                        cwd=str(BASE_DIR)
                     )
                     for line in proc.stdout:
                         if '%' in line:
@@ -801,13 +1012,147 @@ with tab2:
                 time.sleep(0.1)
 
             try:
-                fmt     = format_id_map[quality]
-                outtmpl = os.path.join("data", "raw_videos", "%(title)s.%(ext)s")
-                res = subprocess.run(
-                    ["yt-dlp", "--get-filename", "-f", fmt, "-o", outtmpl, cleaned_url],
-                    capture_output=True, text=True, check=True
-                )
-                dl_path = res.stdout.strip()
+                import unicodedata, re as _re
+
+                # ── Wait for ALL streams to finish (.part files gone) ─────────
+                # Track actual file size growth — never times out on slow connections
+                part_bar   = st.progress(0, text="Downloading audio stream...  0 MB")
+                prev_sizes = {}
+                stall_secs = 0
+                MAX_STALL  = 30
+                while t.is_alive() or any(f.endswith('.part') for f in os.listdir(raw_dir)):
+                    part_files = [f for f in os.listdir(raw_dir) if f.endswith('.part')]
+                    if not part_files:
+                        part_bar.progress(100, text="\u2705 All streams downloaded!")
+                        break
+                    cur_sizes = {}
+                    for pf in part_files:
+                        try:
+                            cur_sizes[pf] = os.path.getsize(os.path.join(raw_dir, pf))
+                        except OSError:
+                            cur_sizes[pf] = 0
+                    total_mb   = sum(cur_sizes.values()) / 1_048_576
+                    is_growing = any(cur_sizes.get(p, 0) > prev_sizes.get(p, 0) for p in part_files)
+                    stall_secs = 0 if is_growing else stall_secs + 1
+                    prev_sizes = cur_sizes
+                    part_bar.progress(
+                        min(int(total_mb) % 100, 99),
+                        text=f"Downloading audio stream...  {total_mb:.1f} MB  "
+                             f"({'growing' if is_growing else f'stalled {stall_secs}s'})"
+                    )
+                    if stall_secs >= MAX_STALL and not t.is_alive():
+                        part_bar.progress(99, text="\u26a0\ufe0f Audio stream stalled — proceeding")
+                        break
+                    time.sleep(1)
+                else:
+                    part_bar.progress(100, text="\u2705 All streams downloaded!")
+                part_bar.empty()
+
+                # ── Discover downloaded files by mtime, not set-difference ────
+                # set-difference misses the audio file because it was a .part
+                # during the snapshot and got renamed after the loop finished.
+                VIDEO_EXTS     = (".mp4", ".mkv", ".webm", ".avi", ".mov")
+                download_start = st.session_state.get('_dl_start_time', time.time() - 7200)
+                all_vids = [
+                    f for f in os.listdir(raw_dir)
+                    if f.lower().endswith(VIDEO_EXTS)
+                    and os.path.getmtime(os.path.join(raw_dir, f)) >= download_start - 10
+                ]
+                if not all_vids:
+                    st.warning("Download finished but no video file found in data/raw_videos.")
+                    raise FileNotFoundError("No video found")
+
+                new_mp4  = [f for f in all_vids if f.lower().endswith(".mp4")]
+                new_webm = [f for f in all_vids if f.lower().endswith(".webm")]
+
+                def sanitize(name):
+                    name = unicodedata.normalize('NFKD', name)
+                    name = name.encode('ascii', 'ignore').decode('ascii')
+                    name = _re.sub(r'[^\w\s\-]', '', name)
+                    name = _re.sub(r'\s+', '-', name).strip('-')
+                    name = _re.sub(r'-+', '-', name)
+                    return name
+
+                def safe_rename(src, dst):
+                    """Rename src->dst; removes stale dst first (avoids WinError 183)."""
+                    if os.path.abspath(src) == os.path.abspath(dst):
+                        return dst
+                    if os.path.exists(dst):
+                        os.remove(dst)
+                    os.rename(src, dst)
+                    return dst
+
+                if new_mp4 and new_webm:
+                    # Pass raw original paths straight to FFmpeg — no rename before merge.
+                    # Sanitize only the final merged output filename.
+                    mp4_path  = os.path.join(raw_dir, new_mp4[0])
+                    webm_path = os.path.join(raw_dir, new_webm[0])
+                    root      = sanitize(os.path.splitext(new_mp4[0])[0])
+                    root      = _re.sub(r'\.(f\d+)$', '', root)   # strip yt-dlp format suffix
+                    merged    = os.path.join(raw_dir, root + "_merged.mp4")
+                    if os.path.exists(merged):
+                        os.remove(merged)   # remove stale merged from previous attempt
+
+                    probe = subprocess.run(
+                        [r"C:\ffmpeg\bin\ffprobe.exe", "-v", "error",
+                         "-show_entries", "format=duration",
+                         "-of", "default=noprint_wrappers=1:nokey=1", mp4_path],
+                        capture_output=True, text=True
+                    )
+                    try:
+                        total_dur = float(probe.stdout.strip())
+                    except Exception:
+                        total_dur = None
+
+                    merge_bar    = st.progress(0, text="Merging video + audio...  0%")
+                    stderr_lines = []
+                    proc = subprocess.Popen(
+                        [r"C:\ffmpeg\bin\ffmpeg.exe", "-y",
+                         "-i", mp4_path, "-i", webm_path,
+                         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                         "-progress", "pipe:1", "-nostats",
+                         merged],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+                    )
+                    def _drain(p, buf):
+                        for ln in p.stderr:
+                            buf.append(ln)
+                    _se = threading.Thread(target=_drain, args=(proc, stderr_lines), daemon=True)
+                    _se.start()
+                    for line in proc.stdout:
+                        line = line.strip()
+                        if line.startswith("out_time_ms="):
+                            try:
+                                out_time = int(line.split("=")[1]) / 1_000_000
+                                if total_dur and total_dur > 0:
+                                    pct = min(int(out_time / total_dur * 100), 99)
+                                    merge_bar.progress(pct, text=f"Merging video + audio...  {pct}%")
+                            except Exception:
+                                pass
+                    proc.wait()
+                    _se.join()
+                    merge_bar.empty()
+
+                    if proc.returncode == 0 and os.path.exists(merged):
+                        try:
+                            os.remove(mp4_path)
+                            os.remove(webm_path)
+                        except Exception:
+                            pass
+                        dl_path = merged
+                        st.success("\u2705 Video + audio merged!")
+                        log("Video + audio merged successfully!")
+                    else:
+                        err = "".join(stderr_lines)[-600:]
+                        st.error(f"\u274c Merge failed (code {proc.returncode}):\n{err}")
+                        raise RuntimeError("Merge failed — cannot proceed without audio")
+                else:
+                    # Single file (already muxed) — just sanitize the name
+                    raw_path = os.path.join(raw_dir, all_vids[0])
+                    root, ext = os.path.splitext(os.path.basename(raw_path))
+                    clean = os.path.join(raw_dir, sanitize(root) + ext)
+                    dl_path = safe_rename(raw_path, clean)
+
                 st.session_state['dl_video_path'] = dl_path
                 st.session_state['dl_video_name'] = os.path.basename(dl_path)
                 st.session_state['dl_complete']   = True
@@ -835,23 +1180,54 @@ with tab2:
                 st.session_state['dl_proceed'] = True
 
     if st.session_state['dl_proceed'] and not st.session_state['dl_audio_done']:
-        dl_path  = st.session_state['dl_video_path']
+        dl_path  = os.path.abspath(st.session_state['dl_video_path'])
         dl_audio = os.path.splitext(dl_path)[0] + ".wav"
         if not os.path.exists(dl_audio):
-            with st.spinner("Extracting audio track..."):
+            try:
+                # Get duration for progress
+                probe = subprocess.run(
+                    [r"C:\ffmpeg\bin\ffprobe.exe", "-v", "error",
+                     "-show_entries", "format=duration",
+                     "-of", "default=noprint_wrappers=1:nokey=1", dl_path],
+                    capture_output=True, text=True
+                )
                 try:
-                    subprocess.run(
-                        ["ffmpeg", "-y", "-i", dl_path,
-                         "-vn", "-acodec", "pcm_s16le",
-                         "-ar", "22050", "-ac", "1", dl_audio],
-                        check=True,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE
-                    )
+                    total_dur = float(probe.stdout.strip())
+                except Exception:
+                    total_dur = None
+
+                audio_bar = st.progress(0, text="Extracting audio...  0%")
+                proc = subprocess.Popen(
+                    [r"C:\ffmpeg\bin\ffmpeg.exe", "-y", "-i", dl_path,
+                     "-vn", "-acodec", "pcm_s16le", "-ar", "22050", "-ac", "1",
+                     "-progress", "pipe:1", "-nostats",
+                     dl_audio],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+                )
+                for line in proc.stdout:
+                    line = line.strip()
+                    if line.startswith("out_time_ms="):
+                        try:
+                            out_time = int(line.split("=")[1]) / 1_000_000
+                            if total_dur and total_dur > 0:
+                                pct = min(int(out_time / total_dur * 100), 99)
+                                audio_bar.progress(pct, text=f"Extracting audio...  {pct}%")
+                        except Exception:
+                            pass
+                proc.wait()
+                audio_bar.empty()
+
+                if proc.returncode != 0:
+                    err_msg = proc.stderr.read() if proc.stderr else ""
+                    st.warning(f"Audio extraction failed (code {proc.returncode}):\n{err_msg[-800:]}")
+                else:
+                    st.success("✅ Audio extracted!")
                     log(f"Audio extracted: {Path(dl_audio).name}")
-                except Exception as e:
-                    st.warning(f"Audio extraction failed: {e}")
-        st.session_state['dl_audio_done'] = True
+                    st.session_state['dl_audio_done'] = True
+            except Exception as e:
+                st.warning(f"Audio extraction failed: {e}")
+        else:
+            st.session_state['dl_audio_done'] = True
 
     if st.session_state['dl_audio_done']:
         dl_path  = st.session_state['dl_video_path']
