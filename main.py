@@ -536,7 +536,7 @@ for clip in clips_ranked:
         "goal":       False,
         "event":      "shot",
         "source":     "ensemble",
-        "confidence": round(min(clip["audio_score"] / 0.1, 1.0), 3),
+        "confidence": round(min(clip["audio_score"], 1.0), 3),
         "clip_type":  "normal"
     })
     selected_times.append(clip["center"])
@@ -729,7 +729,7 @@ for seg in cand_segments:
         "end":        clip_end,
         "event":      "unknown",
         "source":     "ensemble",
-        "confidence": round(min(peak_audio / 0.1, 1.0), 3),
+        "confidence": round(min(peak_audio, 1.0), 3),
         "goal":       False,
     })
 
