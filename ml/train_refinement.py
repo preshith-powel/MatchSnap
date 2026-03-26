@@ -119,6 +119,26 @@ def main():
         pickle.dump(clf, f)
     print(f"\nModel saved: {MODEL_PATH}")
 
+    # Save metrics alongside model so evaluate.py can read them live
+    import json
+    metrics = {
+        "n_training":   len(X_train),
+        "n_total":      len(X),
+        "n_highlights": int(np.sum(y == 1)),
+        "n_noise":      int(np.sum(y == 0)),
+        "accuracy":     round(acc,  3),
+        "precision":    round(prec, 3),
+        "recall":       round(rec,  3),
+        "f1":           round(f1,   3),
+        "n_estimators": clf.n_estimators,
+        "n_features":   len(FEATURE_COLS),
+        "feature_cols": FEATURE_COLS,
+    }
+    metrics_path = MODEL_PATH.replace(".pkl", "_metrics.json")
+    with open(metrics_path, "w") as f:
+        json.dump(metrics, f, indent=2)
+    print(f"Metrics saved: {metrics_path}")
+
     # Viva-ready summary
     print(f"\n{'─'*40}")
     print(f"  Viva summary")

@@ -39,6 +39,7 @@ GROUND_TRUTH = {
 }
 
 EVENTS_DIR   = "data/events"
+FEATURES_CSV = "features.csv"
 TOLERANCE    = 30   # seconds — detected goal within 30s of real goal = correct
 
 
@@ -214,16 +215,64 @@ def evaluate_highlight_coverage():
 
 
 def print_ml_summary():
-    """Print ML phase summary for viva."""
+    """Print ML phase summary for viva — reads live from metrics JSON and features.csv."""
     print(f"\n{'='*55}")
     print(f"  PHASE 3 ML SUMMARY")
     print(f"{'='*55}")
-    print(f"  Training clips   : 1354")
-    print(f"  Highlights       : 251  (18.5%)")
-    print(f"  Noise            : 1103 (81.5%)")
-    print(f"  Features         : 11 (motion, audio, goalpost)")
-    print(f"  Algorithm        : RandomForest (200 trees, balanced)")
-    print(f"  F1 Score         : 0.138")
+
+    metrics_path = "refinement_model_metrics.json"
+
+    # ── Read live metrics from JSON saved by train_refinement.py ──
+    if os.path.exists(metrics_path):
+        with open(metrics_path, "r") as f:
+            m = json.load(f)
+
+        n_total      = m.get("n_total",      "?")
+        n_highlights = m.get("n_highlights", "?")
+        n_noise      = m.get("n_noise",      "?")
+        f1           = m.get("f1",           "?")
+        n_estimators = m.get("n_estimators", "?")
+        n_features   = m.get("n_features",   "?")
+        feature_cols = m.get("feature_cols", [])
+
+        h_pct = f"{n_highlights/n_total*100:.1f}%" if isinstance(n_total, int) and n_total > 0 else "?"
+        n_pct = f"{n_noise/n_total*100:.1f}%"      if isinstance(n_total, int) and n_total > 0 else "?"
+
+        features_str = ", ".join(feature_cols) if feature_cols else "motion, audio, goalpost"
+
+        print(f"  Training clips   : {n_total}")
+        print(f"  Highlights       : {n_highlights}  ({h_pct})")
+        print(f"  Noise            : {n_noise} ({n_pct})")
+        print(f"  Features         : {n_features} ({features_str})")
+        print(f"  Algorithm        : RandomForest ({n_estimators} trees, balanced)")
+        print(f"  F1 Score         : {f1}")
+
+    # ── Fallback: count directly from features.csv ────────────────
+    elif os.path.exists(FEATURES_CSV):
+        print(f"  [!] metrics JSON not found — reading from {FEATURES_CSV}")
+        total = highlights = noise = 0
+        with open(FEATURES_CSV, "r") as f:
+            for row in csv.DictReader(f):
+                if row["label"] == "1":
+                    highlights += 1
+                    total += 1
+                elif row["label"] == "0":
+                    noise += 1
+                    total += 1
+        h_pct = f"{highlights/total*100:.1f}%" if total > 0 else "?"
+        n_pct = f"{noise/total*100:.1f}%"      if total > 0 else "?"
+        print(f"  Training clips   : {total}")
+        print(f"  Highlights       : {highlights}  ({h_pct})")
+        print(f"  Noise            : {noise} ({n_pct})")
+        print(f"  Features         : 11 (motion, audio, goalpost)")
+        print(f"  Algorithm        : RandomForest (200 trees, balanced)")
+        print(f"  F1 Score         : run train_refinement.py to compute")
+
+    else:
+        print(f"  [!] No metrics JSON or features.csv found.")
+        print(f"      Run train_refinement.py to generate metrics.")
+        return
+
     print(f"  Key finding      : Low-level features show <20% mean")
     print(f"                     difference between highlight/noise")
     print(f"                     in La Liga broadcast footage.")
