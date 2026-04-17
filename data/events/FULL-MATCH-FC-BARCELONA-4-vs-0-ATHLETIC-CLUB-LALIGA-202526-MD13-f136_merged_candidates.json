@@ -41,7 +41,7 @@
     "end": 239.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 0.253,
+    "confidence": 0.245,
     "goal": false
   },
   {
@@ -50,7 +50,7 @@
     "end": 536.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.268,
     "goal": false
   },
   {
@@ -59,7 +59,7 @@
     "end": 623.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.286,
     "goal": false
   },
   {
@@ -68,7 +68,7 @@
     "end": 692.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.247,
     "goal": false
   },
   {
@@ -77,7 +77,7 @@
     "end": 733.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.279,
     "goal": false
   },
   {
@@ -86,7 +86,7 @@
     "end": 746.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.223,
     "goal": false
   },
   {
@@ -95,16 +95,16 @@
     "end": 764.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.223,
     "goal": false
   },
   {
-    "center": 786.4,
-    "start": 777.4,
-    "end": 795.4,
+    "center": 807.6,
+    "start": 798.6,
+    "end": 816.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.284,
     "goal": false
   },
   {
@@ -113,7 +113,7 @@
     "end": 852.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.251,
     "goal": false
   },
   {
@@ -122,7 +122,7 @@
     "end": 862.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.228,
     "goal": false
   },
   {
@@ -131,7 +131,7 @@
     "end": 892.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.265,
     "goal": false
   },
   {
@@ -140,7 +140,7 @@
     "end": 902.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 0.942,
+    "confidence": 0.245,
     "goal": false
   },
   {
@@ -149,7 +149,7 @@
     "end": 926.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.272,
     "goal": false
   },
   {
@@ -158,7 +158,7 @@
     "end": 943.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.277,
     "goal": false
   },
   {
@@ -167,25 +167,25 @@
     "end": 953.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.225,
     "goal": false
   },
   {
-    "center": 1065.0,
-    "start": 1056.0,
-    "end": 1074.0,
+    "center": 1064.4,
+    "start": 1055.4,
+    "end": 1073.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.355,
     "goal": false
   },
   {
-    "center": 1099.0,
-    "start": 1090.0,
-    "end": 1108.0,
+    "center": 1111.0,
+    "start": 1102.0,
+    "end": 1120.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.299,
     "goal": false
   },
   {
@@ -194,7 +194,7 @@
     "end": 1137.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.278,
     "goal": false
   },
   {
@@ -203,43 +203,43 @@
     "end": 1156.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.278,
     "goal": false
   },
   {
-    "center": 1169.8,
-    "start": 1160.8,
-    "end": 1178.8,
+    "center": 1176.2,
+    "start": 1167.2,
+    "end": 1185.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.259,
     "goal": false
   },
   {
-    "center": 1211.2,
-    "start": 1202.2,
-    "end": 1220.2,
+    "center": 1280.4,
+    "start": 1271.4,
+    "end": 1289.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.315,
     "goal": false
   },
   {
-    "center": 1421.0,
-    "start": 1412.0,
-    "end": 1430.0,
+    "center": 1458.2,
+    "start": 1449.2,
+    "end": 1467.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.338,
     "goal": false
   },
   {
-    "center": 1503.8,
-    "start": 1494.8,
-    "end": 1512.8,
+    "center": 1527.0,
+    "start": 1518.0,
+    "end": 1536.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.317,
     "goal": false
   },
   {
@@ -248,16 +248,16 @@
     "end": 1572.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.264,
     "goal": false
   },
   {
-    "center": 1587.8,
-    "start": 1578.8,
-    "end": 1596.8,
+    "center": 1606.4,
+    "start": 1597.4,
+    "end": 1615.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.319,
     "goal": false
   },
   {
@@ -266,7 +266,7 @@
     "end": 1669.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.29,
     "goal": false
   },
   {
@@ -275,7 +275,7 @@
     "end": 1726.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.343,
     "goal": false
   },
   {
@@ -284,7 +284,7 @@
     "end": 1738.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.242,
     "goal": false
   },
   {
@@ -293,16 +293,16 @@
     "end": 1746.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.296,
     "goal": false
   },
   {
-    "center": 1834.4,
-    "start": 1825.4,
-    "end": 1843.4,
+    "center": 1824.8,
+    "start": 1815.8,
+    "end": 1833.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.313,
     "goal": false
   },
   {
@@ -311,7 +311,7 @@
     "end": 1940.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.305,
     "goal": false
   },
   {
@@ -320,34 +320,34 @@
     "end": 1964.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.283,
     "goal": false
   },
   {
-    "center": 1977.8,
-    "start": 1968.8,
-    "end": 1986.8,
+    "center": 1987.2,
+    "start": 1978.2,
+    "end": 1996.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.3,
     "goal": false
   },
   {
-    "center": 2043.6,
-    "start": 2034.6,
-    "end": 2052.6,
+    "center": 2050.0,
+    "start": 2041.0,
+    "end": 2059.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.338,
     "goal": false
   },
   {
-    "center": 2104.2,
-    "start": 2095.2,
-    "end": 2113.2,
+    "center": 2095.8,
+    "start": 2086.8,
+    "end": 2104.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.303,
     "goal": false
   },
   {
@@ -356,7 +356,7 @@
     "end": 2120.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.275,
     "goal": false
   },
   {
@@ -365,7 +365,7 @@
     "end": 2181.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.377,
     "goal": false
   },
   {
@@ -374,7 +374,7 @@
     "end": 2197.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.308,
     "goal": false
   },
   {
@@ -383,16 +383,16 @@
     "end": 2227.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.301,
     "goal": false
   },
   {
-    "center": 2256.6,
-    "start": 2247.6,
-    "end": 2265.6,
+    "center": 2251.2,
+    "start": 2242.2,
+    "end": 2260.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.295,
     "goal": false
   },
   {
@@ -401,7 +401,7 @@
     "end": 2293.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.265,
     "goal": false
   },
   {
@@ -410,7 +410,7 @@
     "end": 2320.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.266,
     "goal": false
   },
   {
@@ -419,7 +419,7 @@
     "end": 2336.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.212,
     "goal": false
   },
   {
@@ -428,7 +428,7 @@
     "end": 2350.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.231,
     "goal": false
   },
   {
@@ -437,7 +437,7 @@
     "end": 2378.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.319,
     "goal": false
   },
   {
@@ -446,16 +446,16 @@
     "end": 2397.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.29,
     "goal": false
   },
   {
-    "center": 2409.4,
-    "start": 2400.4,
-    "end": 2418.4,
+    "center": 2435.6,
+    "start": 2426.6,
+    "end": 2444.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.326,
     "goal": false
   },
   {
@@ -464,7 +464,7 @@
     "end": 2474.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.297,
     "goal": false
   },
   {
@@ -473,7 +473,7 @@
     "end": 2491.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.237,
     "goal": false
   },
   {
@@ -482,7 +482,7 @@
     "end": 2504.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.249,
     "goal": false
   },
   {
@@ -491,7 +491,7 @@
     "end": 2512.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.245,
     "goal": false
   },
   {
@@ -500,7 +500,7 @@
     "end": 2539.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.312,
     "goal": false
   },
   {
@@ -509,16 +509,16 @@
     "end": 2551.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.249,
     "goal": false
   },
   {
-    "center": 2648.6,
-    "start": 2639.6,
-    "end": 2657.6,
+    "center": 2645.6,
+    "start": 2636.6,
+    "end": 2654.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.3,
     "goal": false
   },
   {
@@ -527,7 +527,7 @@
     "end": 2677.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.26,
     "goal": false
   },
   {
@@ -536,7 +536,7 @@
     "end": 2702.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.285,
     "goal": false
   },
   {
@@ -545,7 +545,7 @@
     "end": 2718.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.298,
     "goal": false
   },
   {
@@ -554,7 +554,7 @@
     "end": 2733.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.232,
     "goal": false
   },
   {
@@ -563,7 +563,7 @@
     "end": 2750.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.256,
     "goal": false
   },
   {
@@ -572,16 +572,16 @@
     "end": 2776.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.259,
     "goal": false
   },
   {
-    "center": 2810.4,
-    "start": 2801.4,
-    "end": 2819.4,
+    "center": 2822.8,
+    "start": 2813.8,
+    "end": 2831.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.33,
     "goal": false
   },
   {
@@ -590,7 +590,7 @@
     "end": 2854.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.252,
     "goal": false
   },
   {
@@ -599,7 +599,7 @@
     "end": 2866.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.297,
     "goal": false
   },
   {
@@ -608,7 +608,7 @@
     "end": 2882.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.279,
     "goal": false
   },
   {
@@ -617,7 +617,7 @@
     "end": 2900.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.257,
     "goal": false
   },
   {
@@ -626,7 +626,7 @@
     "end": 2913.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.32,
     "goal": false
   },
   {
@@ -635,7 +635,7 @@
     "end": 2933.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.333,
     "goal": false
   },
   {
@@ -644,7 +644,7 @@
     "end": 3032.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.325,
     "goal": false
   },
   {
@@ -653,16 +653,16 @@
     "end": 3045.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.325,
     "goal": false
   },
   {
-    "center": 3069.8,
-    "start": 3060.8,
-    "end": 3078.8,
+    "center": 3061.2,
+    "start": 3052.2,
+    "end": 3070.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.308,
     "goal": false
   },
   {
@@ -671,7 +671,7 @@
     "end": 3094.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.285,
     "goal": false
   },
   {
@@ -680,7 +680,7 @@
     "end": 3104.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.252,
     "goal": false
   },
   {
@@ -689,7 +689,7 @@
     "end": 3119.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.288,
     "goal": false
   },
   {
@@ -698,7 +698,7 @@
     "end": 3187.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.295,
     "goal": false
   },
   {
@@ -707,16 +707,16 @@
     "end": 3201.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.309,
     "goal": false
   },
   {
-    "center": 3214.6,
-    "start": 3205.6,
-    "end": 3223.6,
+    "center": 3217.4,
+    "start": 3208.4,
+    "end": 3226.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.33,
     "goal": false
   },
   {
@@ -725,7 +725,7 @@
     "end": 3279.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.375,
     "goal": false
   },
   {
@@ -734,7 +734,7 @@
     "end": 3324.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.337,
     "goal": false
   },
   {
@@ -743,7 +743,7 @@
     "end": 3341.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.273,
     "goal": false
   },
   {
@@ -752,7 +752,7 @@
     "end": 3375.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.318,
     "goal": false
   },
   {
@@ -761,7 +761,7 @@
     "end": 3492.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.352,
     "goal": false
   },
   {
@@ -770,16 +770,16 @@
     "end": 3513.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.268,
     "goal": false
   },
   {
-    "center": 3549.6,
-    "start": 3540.6,
-    "end": 3558.6,
+    "center": 3562.6,
+    "start": 3553.6,
+    "end": 3571.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.322,
     "goal": false
   },
   {
@@ -788,7 +788,7 @@
     "end": 3671.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.38,
     "goal": false
   },
   {
@@ -797,7 +797,7 @@
     "end": 3682.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.35,
     "goal": false
   },
   {
@@ -806,7 +806,7 @@
     "end": 3771.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.284,
     "goal": false
   },
   {
@@ -815,16 +815,16 @@
     "end": 3838.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.285,
     "goal": false
   },
   {
-    "center": 3873.4,
-    "start": 3864.4,
-    "end": 3882.4,
+    "center": 3933.0,
+    "start": 3924.0,
+    "end": 3942.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.343,
     "goal": false
   },
   {
@@ -833,7 +833,7 @@
     "end": 3956.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.296,
     "goal": false
   },
   {
@@ -842,16 +842,16 @@
     "end": 3963.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.284,
     "goal": false
   },
   {
-    "center": 4006.0,
-    "start": 3997.0,
-    "end": 4015.0,
+    "center": 4009.0,
+    "start": 4000.0,
+    "end": 4018.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.329,
     "goal": false
   },
   {
@@ -860,7 +860,7 @@
     "end": 4036.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.301,
     "goal": false
   },
   {
@@ -869,7 +869,7 @@
     "end": 4048.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.34,
     "goal": false
   },
   {
@@ -878,7 +878,7 @@
     "end": 4106.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.361,
     "goal": false
   },
   {
@@ -887,16 +887,16 @@
     "end": 4129.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.354,
     "goal": false
   },
   {
-    "center": 4163.2,
-    "start": 4154.2,
-    "end": 4172.2,
+    "center": 4184.2,
+    "start": 4175.2,
+    "end": 4193.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.338,
     "goal": false
   },
   {
@@ -905,7 +905,7 @@
     "end": 4282.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.337,
     "goal": false
   },
   {
@@ -914,7 +914,7 @@
     "end": 4299.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.312,
     "goal": false
   },
   {
@@ -923,7 +923,7 @@
     "end": 4337.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.303,
     "goal": false
   },
   {
@@ -932,7 +932,7 @@
     "end": 4353.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.322,
     "goal": false
   },
   {
@@ -941,7 +941,7 @@
     "end": 4385.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.337,
     "goal": false
   },
   {
@@ -950,7 +950,7 @@
     "end": 4404.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.317,
     "goal": false
   },
   {
@@ -959,7 +959,7 @@
     "end": 4423.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.322,
     "goal": false
   },
   {
@@ -968,25 +968,25 @@
     "end": 4466.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.351,
     "goal": false
   },
   {
-    "center": 4605.4,
-    "start": 4596.4,
-    "end": 4614.4,
+    "center": 4521.6,
+    "start": 4512.6,
+    "end": 4530.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.316,
     "goal": false
   },
   {
-    "center": 4627.8,
-    "start": 4618.8,
-    "end": 4636.8,
+    "center": 4632.8,
+    "start": 4623.8,
+    "end": 4641.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.311,
     "goal": false
   },
   {
@@ -995,16 +995,16 @@
     "end": 4710.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.276,
     "goal": false
   },
   {
-    "center": 4735.8,
-    "start": 4726.8,
-    "end": 4744.8,
+    "center": 4730.4,
+    "start": 4721.4,
+    "end": 4739.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.29,
     "goal": false
   },
   {
@@ -1013,7 +1013,7 @@
     "end": 4779.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.312,
     "goal": false
   },
   {
@@ -1022,16 +1022,16 @@
     "end": 4788.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.3,
     "goal": false
   },
   {
-    "center": 4876.4,
-    "start": 4867.4,
-    "end": 4885.4,
+    "center": 4802.4,
+    "start": 4793.4,
+    "end": 4811.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.298,
     "goal": false
   },
   {
@@ -1040,7 +1040,7 @@
     "end": 4920.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.257,
     "goal": false
   },
   {
@@ -1049,7 +1049,7 @@
     "end": 4926.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.29,
     "goal": false
   },
   {
@@ -1058,7 +1058,7 @@
     "end": 4938.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.304,
     "goal": false
   },
   {
@@ -1067,7 +1067,7 @@
     "end": 4949.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.24,
     "goal": false
   },
   {
@@ -1076,7 +1076,7 @@
     "end": 4964.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.317,
     "goal": false
   },
   {
@@ -1085,16 +1085,16 @@
     "end": 5038.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.336,
     "goal": false
   },
   {
-    "center": 5064.6,
-    "start": 5055.6,
-    "end": 5073.6,
+    "center": 5079.4,
+    "start": 5070.4,
+    "end": 5088.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.336,
     "goal": false
   },
   {
@@ -1103,7 +1103,7 @@
     "end": 5154.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.35,
     "goal": false
   },
   {
@@ -1112,16 +1112,16 @@
     "end": 5171.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.315,
     "goal": false
   },
   {
-    "center": 5188.8,
-    "start": 5179.8,
-    "end": 5197.8,
+    "center": 5193.0,
+    "start": 5184.0,
+    "end": 5202.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.301,
     "goal": false
   },
   {
@@ -1130,7 +1130,7 @@
     "end": 5226.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.277,
     "goal": false
   },
   {
@@ -1139,7 +1139,7 @@
     "end": 5250.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.291,
     "goal": false
   },
   {
@@ -1148,25 +1148,25 @@
     "end": 5257.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.248,
     "goal": false
   },
   {
-    "center": 5379.4,
-    "start": 5370.4,
-    "end": 5388.4,
+    "center": 5304.4,
+    "start": 5295.4,
+    "end": 5313.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.333,
     "goal": false
   },
   {
-    "center": 5412.0,
-    "start": 5403.0,
-    "end": 5421.0,
+    "center": 5411.6,
+    "start": 5402.6,
+    "end": 5420.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.312,
     "goal": false
   },
   {
@@ -1175,16 +1175,16 @@
     "end": 5444.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.281,
     "goal": false
   },
   {
-    "center": 5521.4,
-    "start": 5512.4,
-    "end": 5530.4,
+    "center": 5515.2,
+    "start": 5506.2,
+    "end": 5524.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.344,
     "goal": false
   },
   {
@@ -1193,7 +1193,7 @@
     "end": 5544.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.267,
     "goal": false
   },
   {
@@ -1202,7 +1202,7 @@
     "end": 5587.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.342,
     "goal": false
   },
   {
@@ -1211,7 +1211,7 @@
     "end": 5742.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.351,
     "goal": false
   },
   {
@@ -1220,16 +1220,16 @@
     "end": 5749.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.316,
     "goal": false
   },
   {
-    "center": 5787.2,
-    "start": 5778.2,
-    "end": 5796.2,
+    "center": 5769.2,
+    "start": 5760.2,
+    "end": 5778.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.314,
     "goal": false
   },
   {
@@ -1238,7 +1238,7 @@
     "end": 5829.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.276,
     "goal": false
   },
   {
@@ -1247,7 +1247,7 @@
     "end": 5855.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.324,
     "goal": false
   },
   {
@@ -1256,7 +1256,7 @@
     "end": 5895.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.271,
     "goal": false
   },
   {
@@ -1265,7 +1265,7 @@
     "end": 5905.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.316,
     "goal": false
   },
   {
@@ -1274,7 +1274,7 @@
     "end": 5913.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.319,
     "goal": false
   },
   {
@@ -1283,7 +1283,7 @@
     "end": 5926.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.322,
     "goal": false
   },
   {
@@ -1292,7 +1292,7 @@
     "end": 5949.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.312,
     "goal": false
   },
   {
@@ -1301,7 +1301,7 @@
     "end": 6070.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.336,
     "goal": false
   },
   {
@@ -1310,16 +1310,16 @@
     "end": 6086.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.33,
     "goal": false
   },
   {
-    "center": 6106.2,
-    "start": 6097.2,
-    "end": 6115.2,
+    "center": 6122.0,
+    "start": 6113.0,
+    "end": 6131.0,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.306,
     "goal": false
   },
   {
@@ -1328,25 +1328,25 @@
     "end": 6208.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.324,
     "goal": false
   },
   {
-    "center": 6226.6,
-    "start": 6217.6,
-    "end": 6235.6,
+    "center": 6259.6,
+    "start": 6250.6,
+    "end": 6268.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.352,
     "goal": false
   },
   {
-    "center": 6306.4,
-    "start": 6297.4,
-    "end": 6315.4,
+    "center": 6308.4,
+    "start": 6299.4,
+    "end": 6317.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.244,
     "goal": false
   },
   {
@@ -1355,7 +1355,7 @@
     "end": 6366.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.348,
     "goal": false
   },
   {
@@ -1364,7 +1364,7 @@
     "end": 6444.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.324,
     "goal": false
   },
   {
@@ -1373,7 +1373,7 @@
     "end": 6456.4,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.301,
     "goal": false
   },
   {
@@ -1382,7 +1382,7 @@
     "end": 6491.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.281,
     "goal": false
   },
   {
@@ -1391,7 +1391,7 @@
     "end": 6519.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.334,
     "goal": false
   },
   {
@@ -1400,16 +1400,16 @@
     "end": 6551.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.297,
     "goal": false
   },
   {
-    "center": 6619.8,
-    "start": 6610.8,
-    "end": 6628.8,
+    "center": 6615.6,
+    "start": 6606.6,
+    "end": 6624.6,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.347,
     "goal": false
   },
   {
@@ -1418,7 +1418,7 @@
     "end": 6654.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.32,
     "goal": false
   },
   {
@@ -1427,7 +1427,7 @@
     "end": 6660.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.288,
     "goal": false
   },
   {
@@ -1436,7 +1436,7 @@
     "end": 6666.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.295,
     "goal": false
   },
   {
@@ -1445,7 +1445,7 @@
     "end": 6700.8,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.324,
     "goal": false
   },
   {
@@ -1454,7 +1454,7 @@
     "end": 6717.2,
     "event": "unknown",
     "source": "ensemble",
-    "confidence": 1.0,
+    "confidence": 0.358,
     "goal": false
   }
 ]
